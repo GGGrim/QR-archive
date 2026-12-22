@@ -180,8 +180,8 @@ text to its German translation. The type check and the tests report missing entr
 
 The Android app wraps the same web app with [Capacitor](https://capacitorjs.com). Only saving and
 sharing files is native ([`FileExportPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/FileExportPlugin.java)),
-because downloads do not work in the WebView. The app requests no permissions, not even internet
-access. Building it needs the Android SDK and JDK 21 or later, for example the one that comes with
+because downloads do not work in the WebView. The only permission the app asks for is the camera; it
+has no internet access. Building it needs the Android SDK and JDK 21 or later, for example the one that comes with
 Android Studio:
 
 ```sh

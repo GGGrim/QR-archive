@@ -185,6 +185,8 @@ const restore = new RestorePanel($('archives'), (read, total, allDone) => {
 $('archives-clear').addEventListener('click', () => restore.clear());
 /** Goes up with every start and stop; older loops then end themselves. */
 let session = 0;
+/** The camera was running when the page went into the background. */
+let resumeCamera = false;
 
 const COLORS = { ok: '#2ee6a6', foreign: '#5aa9ff', failed: '#ff6b5e' } as const;
 
@@ -264,6 +266,7 @@ const toggleLabel = () => (camera.running ? t('Stop camera') : t('Start camera')
 
 function stopCamera(message = () => t('Camera is off.')): void {
   session++;
+  if (!document.hidden) resumeCamera = false;
   camera.stop();
   stage.hidden = true;
   $('camera-controls').hidden = cameraInfo.hidden = progress.hidden = true;
@@ -282,9 +285,18 @@ async function keepAwake(on: boolean): Promise<void> {
   if (camera.running && !wakeLock) wakeLock = lock ?? null;
   else void lock?.release();
 }
-// The browser releases the lock when the user switches to another app.
+/**
+ * In the background, Android takes the camera away from the app anyway, and nobody should be filmed
+ * unnoticed. So the camera stops with the switch to another app or tab and starts again on return.
+ */
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && camera.running) void keepAwake(true);
+  if (document.hidden) {
+    resumeCamera = camera.running;
+    if (resumeCamera) stopCamera(() => t('Camera paused while the app was in the background.'));
+  } else if (resumeCamera) {
+    resumeCamera = false;
+    if (location.hash === '#restore') void startCamera();
+  }
 });
 
 function setTorch(on: boolean): void {

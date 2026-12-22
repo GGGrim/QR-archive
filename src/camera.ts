@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { t } from './i18n';
 
 export interface CameraInfo {
@@ -26,7 +27,9 @@ export function cameraError(e: unknown): string {
   }
   switch (e instanceof Error ? e.name : '') {
     case 'NotAllowedError':
-      return t('Camera access was denied. Please allow it for this page in the browser settings.');
+      return Capacitor.isNativePlatform()
+        ? t('Camera access was denied. Please allow it for QR-archive in the Android settings under Apps.')
+        : t('Camera access was denied. Please allow it for this page in the browser settings.');
     case 'NotFoundError':
       return t('No camera found. You can use photos or scans instead.');
     case 'NotReadableError':

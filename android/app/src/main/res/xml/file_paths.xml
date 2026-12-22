@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the export folder of FileExportPlugin may be shared with other apps. -->
+<!-- Folders whose files may be handed to other apps. -->
 <paths>
+    <!-- Files to save or share, see FileExportPlugin. -->
     <cache-path name="export" path="export/" />
+    <!-- Photos from "Take a photo": Capacitor lets the camera app write them here. -->
+    <external-files-path name="captures" path="Pictures/" />
 </paths>
