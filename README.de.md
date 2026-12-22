@@ -182,7 +182,10 @@ Vorbild ist [qr-backup](https://github.com/za3k/qr-backup) von Zachary Vance (CC
 ist eine Neuentwicklung ohne dessen Code. Die Schriften Inter und IBM Plex Mono stehen unter der
 SIL Open Font License, die Bibliotheken unter MIT oder Apache 2.0.
 
-Für QR-archive selbst ist noch keine Lizenz festgelegt.
+QR-archive selbst steht unter der [MIT-Lizenz mit Commons Clause](LICENSE). Du darfst es nutzen,
+ändern, forken und weitergeben, auch in Firmen, solange der Copyright- und Lizenzhinweis erhalten
+bleibt. Nicht erlaubt ist, es zu verkaufen, ebenso Produkte oder bezahlte Dienste, die im
+Wesentlichen darauf beruhen. Maßgeblich ist der englische Lizenztext.
 
 ---
 
