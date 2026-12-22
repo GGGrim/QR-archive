@@ -146,6 +146,9 @@ Dafür gibt es drei Wege:
 Die Formate heißen `QRA1` (Standard) und `QRA2` (andere Codegrößen). Gedruckte Archive lassen
 sich nicht ändern, deshalb bekommt jede Formatänderung eine neue Kennung.
 
+Das Archivformat darf jeder frei nachbauen, auch in kommerziellen Programmen. Die Einschränkungen
+der Lizenz gelten nur für den Code von QR-archive, nicht für das Format.
+
 ## Entwicklung
 
 | Befehl | Zweck |

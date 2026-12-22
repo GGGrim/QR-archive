@@ -146,6 +146,9 @@ There are three ways to get the file back:
 The formats are called `QRA1` (default) and `QRA2` (other code sizes). Printed archives cannot be
 changed, so every change to the format gets a new identifier.
 
+Anyone may implement the archive format freely, including in commercial programs. The licence
+restrictions apply only to the code of QR-archive, not to the format.
+
 ## Development
 
 | Command | Purpose |
