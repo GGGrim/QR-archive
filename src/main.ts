@@ -98,7 +98,7 @@ $('plan').addEventListener('submit', async (e) => {
   pdfButton.disabled = true;
   try {
     const pdf = await createTestPdf(readPlan(), await loadPrintFonts(), (done, total) => showInfo(planInfo, () => t('Creating code {done} of {total} …', { done, total })));
-    download(pdf, 'application/pdf', t('qr-test-pages.pdf'));
+    await download(pdf, 'application/pdf', t('qr-test-pages.pdf'));
     updatePlanInfo();
   } catch (err) {
     showError(planInfo, () => `${t('The PDF could not be created')}: ${err instanceof Error ? err.message : String(err)}`);
@@ -150,7 +150,9 @@ function renderResults(): void {
 
 $('reset').addEventListener('click', resetResults);
 $('csv').addEventListener('click', () =>
-  download('\ufeff' + results.toCsv(source), 'text/csv;charset=utf-8', t('qr-camera-test.csv')),
+  download('\ufeff' + results.toCsv(source), 'text/csv;charset=utf-8', t('qr-camera-test.csv')).catch((e) =>
+    showError($('summary'), () => `${t('Saving failed')}: ${e instanceof Error ? e.message : String(e)}`),
+  ),
 );
 
 // --- Reading ----------------------------------------------------------

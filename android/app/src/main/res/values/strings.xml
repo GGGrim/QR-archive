@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">QR-archive</string>
+    <string name="title_activity_main">QR-archive</string>
+    <string name="package_name">io.github.gggrim.qrarchive</string>
+    <string name="custom_url_scheme">io.github.gggrim.qrarchive</string>
+</resources>

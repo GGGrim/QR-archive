@@ -158,6 +158,7 @@ der Lizenz gelten nur für den Code von QR-archive, nicht für das Format.
 | `npm run build` | Typprüfung und fertige App in `dist/` |
 | `npm run preview` | fertige App auf Port 4173 |
 | `npm run phone` | bauen und per HTTPS im WLAN bereitstellen |
+| `npm run android` | bauen und ins Android-Projekt (`android/`) kopieren |
 
 Gebaut mit TypeScript und Vite, ohne UI-Framework. QR-Codes liest und schreibt
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), PDFs erzeugt
@@ -175,11 +176,25 @@ Gebaut mit TypeScript und Vite, ohne UI-Framework. QR-Codes liest und schreibt
 Quellsprache ist Englisch: Der Code ruft `t('English text')` auf, `src/locales/de.ts` ordnet jedem
 Text die deutsche Übersetzung zu. Fehlende Einträge melden Typprüfung und Tests.
 
+### Android-App
+
+Die Android-App verpackt dieselbe Web-App mit [Capacitor](https://capacitorjs.com). Nativ ist nur
+das Speichern und Teilen von Dateien ([`FileExportPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/FileExportPlugin.java)),
+weil Downloads in der WebView nicht funktionieren. Die App verlangt keine Berechtigungen, auch
+keinen Internetzugriff. Zum Bauen braucht es das Android-SDK und JDK 21 oder neuer, etwa das von
+Android Studio:
+
+```sh
+npm run android
+cd android
+JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug   # app/build/outputs/apk/debug/
+```
+
 ### Nächste Schritte
 
 - [ ] Echtes Archiv drucken und per Scan, Webcam und Handy zurücklesen
 - [ ] Als PWA installierbar machen
-- [ ] Android-App
+- [ ] Android-App (in Arbeit: läuft im Emulator, auf einem Handy noch nicht getestet)
 - [ ] Backups von qr-backup lesen
 - [ ] Optionaler Passwortschutz
 

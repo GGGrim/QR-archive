@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same values as src/style.css. -->
+    <color name="ink">#172C3C</color>
+    <color name="teal">#007D78</color>
+    <color name="paper">#F6F4EF</color>
+    <color name="window">@color/paper</color>
+</resources>

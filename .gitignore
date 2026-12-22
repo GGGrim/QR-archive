@@ -4,11 +4,16 @@ dist/
 .env*
 .DS_Store
 
-# Android / Capacitor
+# IDE
+.idea/
+
+# Android / Capacitor (android/.gitignore covers the copied web files and generated plugin folders)
 android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+android/.kotlin/
+android/app/release/
 *.apk
 *.aab
 *.jks

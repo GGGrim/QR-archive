@@ -153,6 +153,12 @@ export default {
   'missing codes were': 'fehlende Codes wurden',
   '{codes} recalculated.': '{codes} berechnet.',
   'Save file': 'Datei speichern',
+  'Saving failed': 'Speichern fehlgeschlagen',
+  // native-export.ts
+  'Save the file on this device or send it to another app.': 'Datei auf diesem Gerät speichern oder an eine andere App senden.',
+  'Save': 'Speichern',
+  'Share': 'Teilen',
+  'Close': 'Schließen',
   'Some codes are still missing.': 'Es fehlen noch Codes.',
   'The data does not match the backup ID.': 'Die Daten passen nicht zur Backup-ID.',
   'The SHA-256 checksum of the file does not match.': 'Die SHA-256-Prüfsumme der Datei stimmt nicht.',

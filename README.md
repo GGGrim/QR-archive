@@ -158,6 +158,7 @@ restrictions apply only to the code of QR-archive, not to the format.
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Production build on port 4173 |
 | `npm run phone` | Build and serve over HTTPS on the local network |
+| `npm run android` | Build and copy into the Android project (`android/`) |
 
 Built with TypeScript and Vite, without a UI framework. QR codes are read and written by
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm); PDFs are created with
@@ -175,11 +176,25 @@ Built with TypeScript and Vite, without a UI framework. QR codes are read and wr
 English is the source language: the code calls `t('English text')`, and `src/locales/de.ts` maps each
 text to its German translation. The type check and the tests report missing entries.
 
+### Android app
+
+The Android app wraps the same web app with [Capacitor](https://capacitorjs.com). Only saving and
+sharing files is native ([`FileExportPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/FileExportPlugin.java)),
+because downloads do not work in the WebView. The app requests no permissions, not even internet
+access. Building it needs the Android SDK and JDK 21 or later, for example the one that comes with
+Android Studio:
+
+```sh
+npm run android
+cd android
+JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug   # app/build/outputs/apk/debug/
+```
+
 ### Next steps
 
 - [ ] Print a real archive and read it back by scan, webcam and phone
 - [ ] Make it installable as a PWA
-- [ ] Android app
+- [ ] Android app (in progress: runs in the emulator, not yet tested on a phone)
 - [ ] Read backups made with qr-backup
 - [ ] Optional password protection
 

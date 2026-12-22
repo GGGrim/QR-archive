@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page colour of the dark theme in src/style.css. -->
+    <color name="window">#101D26</color>
+</resources>

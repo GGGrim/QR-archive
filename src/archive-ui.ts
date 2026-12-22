@@ -1,4 +1,5 @@
 /** Interface for backing up and restoring files. */
+import { Capacitor } from '@capacitor/core';
 import { Collection, DEFAULT_QR, REPAIR_PERCENT, createArchive, type Archive, type Part, type QrType, type Restored } from './archive';
 import { DEFAULT_MODULE_UM, PAPER, createArchivePdf, pageCapacity, pageCount, type PageOptions, type PaperName } from './archive-pdf';
 import { decimal, language, locale, onLanguage, percentage, plural, t, translate, type Language } from './i18n';
@@ -31,9 +32,12 @@ function show(el: HTMLElement, message: Message, error: boolean): void {
 }
 export const showError = (el: HTMLElement, message: Message) => show(el, message, true);
 export const showInfo = (el: HTMLElement, message: Message) => show(el, message, false);
-export function download(data: BlobPart, type: string, name: string): void {
+/** In the Android app, resolves only once the file has been saved or shared, or the dialog was closed. */
+export async function download(data: BlobPart, type: string, name: string): Promise<void> {
+  const blob = new Blob([data], { type });
+  if (Capacitor.isNativePlatform()) return (await import('./native-export')).exportFile(blob, name);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
@@ -434,15 +438,15 @@ export function initSave(decoder: Decoder): void {
             await test.read(bitmap);
           }
           await test.finish();
-          download(pdf, 'application/pdf', `${a.name}.qr.pdf`);
+          await download(pdf, 'application/pdf', `${a.name}.qr.pdf`);
           continue;
         }
         const images = await pdfToPngs(pdf, o.language, test, (number, count) =>
           showInfo(info, () => t('{name}: Image {number} of {count} …', { name: a.name, number, count })),
         );
         await test.finish();
-        if (images.length === 1) download(images[0]!.data, 'image/png', `${a.name}.qr.png`);
-        else download(zip(images, o.date), 'application/zip', `${a.name}.qr.zip`);
+        if (images.length === 1) await download(images[0]!.data, 'image/png', `${a.name}.qr.png`);
+        else await download(zip(images, o.date), 'application/zip', `${a.name}.qr.zip`);
       }
       showInfo(info, () => t('Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.'));
     } catch (err) {
@@ -537,7 +541,9 @@ export class RestorePanel {
     );
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'button primary' });
     showInfo(button, () => t('Save file'));
-    button.addEventListener('click', () => download(file.data, 'application/octet-stream', name));
+    button.addEventListener('click', () =>
+      download(file.data, 'application/octet-stream', name).catch((e) => showError(state, () => `${t('Saving failed')}: ${errorText(e)}`)),
+    );
     el.append(button);
   }
 }
