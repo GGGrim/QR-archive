@@ -1,4 +1,4 @@
-/** Seiten eines Papier-Backups als PDF. Alle Maße in mm, Ursprung oben links. */
+/** Pages of a paper backup as PDF. All dimensions in mm, origin at the top left. */
 import {
   PDFDocument, concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState, rgb,
   type PDFFont, type PDFPage,
@@ -8,23 +8,23 @@ import { coverBlocks } from './cover';
 import { encodeText, packBits } from './encode';
 import { formatMm } from './pdf';
 import { embedPrintFonts, type PrintFontData, type PrintFonts } from './print-font';
-import { locale, pick, type Language } from './i18n';
+import { locale, translate, type Language, type MessageKey } from './i18n';
 import { QUIET_ZONE, modulesPerSide } from './qr-spec';
 
 const PT = 72 / 25.4;
 /**
- * Seitenrand. ISO 838 locht 9 bis 15 mm vom Rand; beide Seiten bleiben frei, damit auch
- * doppelseitig gedruckte Bögen passen.
+ * Page margin. ISO 838 punches holes 9 to 15 mm from the edge; both sides stay clear so that
+ * sheets printed double-sided fit as well.
  */
 const MARGIN = 20;
 const HEADER = 39;
-/** Abstand der ersten Codereihe zum Kopf. */
+/** Distance between the header and the first row of codes. */
 const HEADER_GAP = 4.6;
 export const DEFAULT_MODULE_UM = 400;
 const BLACK = rgb(0, 0, 0);
 const GREY = rgb(0.35, 0.35, 0.35);
 
-// A3 lässt auch oben Platz: Auf A4 gefaltet wird der Bogen an der Oberkante gelocht.
+// A3 also leaves room at the top: folded to A4, the sheet is punched along its top edge.
 export const PAPER = {
   A4: { width: 210, height: 297, extraRowGap: 0, top: 10, footer: 9 },
   A3: { width: 297, height: 420, extraRowGap: 2, top: 20, footer: 18 },
@@ -37,22 +37,22 @@ export interface PageOptions {
   date: Date;
   language: Language;
   moduleUm: number;
-  /** Nur diese Seite erzeugen, für die Vorschau; ab 1. */
+  /** Create only this page, for the preview; starting at 1. */
   onlyPage?: number;
 }
 
 export interface Grid {
   cols: number;
   rows: number;
-  /** Kantenlänge eines Codes ohne weißen Rand. */
+  /** Edge length of a code without its quiet zone. */
   side: number;
   stepX: number;
   stepY: number;
-  /** Grundlinie der Beschriftung unter der Oberkante des Codes. */
+  /** Baseline of the label, measured down from the top edge of the code. */
   labelY: number;
 }
 
-/** Verteilt die Codes auf die Seite; jeder behält ringsum den vorgeschriebenen weißen Rand. */
+/** Spreads the codes over the page; each keeps the required quiet zone all around. */
 export function grid(paperName: PaperName, version: number, moduleUm: number): Grid {
   const paper = PAPER[paperName];
   const quiet = (QUIET_ZONE * moduleUm) / 1000;
@@ -62,10 +62,10 @@ export function grid(paperName: PaperName, version: number, moduleUm: number): G
   const cols = Math.floor((width + gap) / (side + gap));
   const labelY = side + Math.max(3.6, quiet + 2);
   const minStep = labelY + 3.6;
-  // Unter der letzten Reihe braucht nur die Beschriftung Platz.
+  // Below the last row, only the label needs space.
   const height = paper.height - paper.footer - 3.5 - (paper.top + HEADER + HEADER_GAP);
   const rows = Math.floor((height - labelY - 1) / minStep) + 1;
-  if (cols < 1 || height < labelY + 1) throw new RangeError('Der Code passt nicht auf die Seite.');
+  if (cols < 1 || height < labelY + 1) throw new RangeError('The code does not fit on the page.');
   return {
     cols,
     rows,
@@ -81,7 +81,7 @@ export function pageCount(a: Archive, options: Pick<PageOptions, 'paper' | 'cove
   return Math.ceil(a.codes.length / (cols * rows)) + (options.cover ? 1 : 0);
 }
 
-/** Was eine volle Seite fasst, in Bytes; Reparaturcodes zählen nicht als Daten. */
+/** What a full page holds, in bytes; repair codes do not count as data. */
 export function pageCapacity(paper: PaperName, qr: QrType, moduleUm: number, repairPercent: number) {
   const { cols, rows } = grid(paper, qr.version, moduleUm);
   const codes = cols * rows;
@@ -89,13 +89,13 @@ export function pageCapacity(paper: PaperName, qr: QrType, moduleUm: number, rep
   return { codes, perCode, data: (codes * perCode * 100) / (100 + repairPercent) };
 }
 
-/** IBM Plex Mono kennt lateinische und kyrillische Zeichen, andere werden zu "?". */
+/** IBM Plex Mono covers Latin and Cyrillic characters, others become "?". */
 function printable(text: string, font: PDFFont): string {
   const known = new Set(font.getCharacterSet());
   return [...text].map((c) => (known.has(c.codePointAt(0)!) ? c : '?')).join('');
 }
 
-/** Kürzt in der Mitte, damit Anfang und Dateiendung sichtbar bleiben. */
+/** Shortens in the middle so that the start and the file extension stay visible. */
 function fit(text: string, font: PDFFont, size: number, widthMm: number): string {
   const fits = (s: string) => font.widthOfTextAtSize(s, size) <= widthMm * PT;
   if (fits(text)) return text;
@@ -106,7 +106,7 @@ function fit(text: string, font: PDFFont, size: number, widthMm: number): string
   return '...';
 }
 
-/** Bricht an Leerzeichen um, überlange Wörter auch mittendrin. */
+/** Wraps at spaces, and overlong words in the middle as well. */
 function wrap(text: string, font: PDFFont, size: number, widthMm: number): string[] {
   const fits = (s: string) => font.widthOfTextAtSize(s, size) <= widthMm * PT;
   const lines: string[] = [];
@@ -145,8 +145,8 @@ class Sheet {
   get top(): number {
     return this.paper.top;
   }
-  t(de: string, en: string): string {
-    return pick(this.language, de, en);
+  t(key: MessageKey, params?: Record<string, string | number>): string {
+    return translate(this.language, key, params);
   }
   text(s: string, x: number, y: number, size: number, font = this.fonts.regular, color = BLACK): void {
     this.page.drawText(s, { x: x * PT, y: (this.height - y) * PT, size, font, color });
@@ -177,26 +177,26 @@ function drawFrame(s: Sheet, a: Archive, { date, moduleUm }: PageOptions, page: 
   const { top } = s;
   const [y1, y2, y3] = [top + 14, top + 24, top + 30.5];
 
-  // Nur umrandet, eine schwarze Fläche würde auf jeder Seite Toner kosten.
+  // Outline only, a black area would cost toner on every page.
   s.box(right - pageBox, top, pageBox, 14, 0.4);
-  const centered = (t: string, y: number, size: number, font: PDFFont, color = BLACK) =>
-    s.text(t, right - pageBox / 2 - font.widthOfTextAtSize(t, size) / PT / 2, y, size, font, color);
-  centered(s.t('SEITE', 'PAGE'), top + 4.4, 6.5, regular, GREY);
-  const pageText = `${page} ${s.t('von', 'of')} ${pages}`;
+  const centered = (text: string, y: number, size: number, font: PDFFont, color = BLACK) =>
+    s.text(text, right - pageBox / 2 - font.widthOfTextAtSize(text, size) / PT / 2, y, size, font, color);
+  centered(s.t('PAGE'), top + 4.4, 6.5, regular, GREY);
+  const pageText = s.t('{n} of {total}', { n: page, total: pages });
   centered(pageText, top + 10.8, pageText.length > 9 ? 11 : 14, bold);
 
-  s.text(s.t('PAPIER-BACKUP  ·  BITTE AUFBEWAHREN', 'PAPER BACKUP  ·  PLEASE KEEP'), MARGIN + 3, top + 4.4, 6.5, regular, GREY);
+  s.text(s.t('PAPER BACKUP  ·  PLEASE KEEP'), MARGIN + 3, top + 4.4, 6.5, regular, GREY);
   s.text(fit(printable(a.name, bold), bold, 15, inner - pageBox - 6), MARGIN + 3, top + 10.8, 15, bold);
 
   const cells = [
-    [s.t('Dateigröße', 'File size'), `${a.size.toLocaleString(locale(s.language))} ${s.t('Bytes', 'bytes')}`],
+    [s.t('File size'), `${a.size.toLocaleString(locale(s.language))} ${s.t('bytes')}`],
     [
-      s.t('Gesichert am', 'Backed up on'),
-      // Englisch mit ausgeschriebenem Monat, sonst ist die Reihenfolge von Tag und Monat unklar.
+      s.t('Backed up on'),
+      // English spells out the month, otherwise the order of day and month is unclear.
       date.toLocaleDateString(locale(s.language), { day: '2-digit', month: s.language === 'en' ? 'long' : '2-digit', year: 'numeric' }),
     ],
-    [s.t('Codes auf dieser Seite', 'Codes on this page'), codes],
-    [s.t('Backup-ID', 'Backup ID'), a.id],
+    [s.t('Codes on this page'), codes],
+    [s.t('Backup ID'), a.id],
   ];
   cells.forEach(([name, value], i) => {
     const x = MARGIN + (inner / 4) * i;
@@ -207,17 +207,17 @@ function drawFrame(s: Sheet, a: Archive, { date, moduleUm }: PageOptions, page: 
 
   s.text('SHA-256', MARGIN + 3, y2 + 4.2, 6.5, regular, GREY);
   s.text(a.sha256, MARGIN + 16, y2 + 4.3, 9);
-  const restore = s.t('Wiederherstellen:', 'Restore:');
+  const restore = s.t('Restore:');
   const restoreX = MARGIN + 5 + bold.widthOfTextAtSize(restore, 7.5) / PT;
   s.text(restore, MARGIN + 3, y3 + 3.6, 7.5, bold);
   s.text(
-    s.t('Alle Codes mit QR-archive einlesen, per Kamera, Foto oder Scan.', 'Read all codes with QR-archive, using a camera, photos or scans.'),
+    s.t('Read all codes with QR-archive, using a camera, photos or scans.'),
     restoreX,
     y3 + 3.6,
     7.5,
   );
   s.text(
-    s.t('Die Reihenfolge ist egal. Fehlen einzelne Codes, helfen die Reparaturcodes.', 'The order does not matter. If a few codes are missing, the repair codes help.'),
+    s.t('The order does not matter. If a few codes are missing, the repair codes help.'),
     restoreX,
     y3 + 6.9,
     7.5,
@@ -225,14 +225,12 @@ function drawFrame(s: Sheet, a: Archive, { date, moduleUm }: PageOptions, page: 
   for (const y of [y1, y2, y3]) s.line(MARGIN, y, right, y);
   s.box(MARGIN, top, inner, HEADER, 0.4);
 
-  // Notanleitung, falls das Deckblatt verloren geht.
+  // Emergency instructions in case the cover sheet gets lost.
   const format = formatName(a.blockSize);
   const range = `${LABEL_CHARS + 1}-${a.codes[0]!.length - CRC_CHARS}`;
   s.text(
-    s.t(
-      `QR-archive ${format}: Zeichen ${range} der Datencodes = Base32 (RFC 4648), zusammen gzip (RFC 1952)`,
-      `QR-archive ${format}: characters ${range} of the data codes = Base32 (RFC 4648), joined gzip (RFC 1952)`,
-    ) + ` · QR ${a.qr.version}-${a.qr.ec}, ${formatMm(moduleUm, s.language)} mm`,
+    s.t('QR-archive {format}: characters {range} of the data codes = Base32 (RFC 4648), joined gzip (RFC 1952)', { format, range }) +
+      ` · QR ${a.qr.version}-${a.qr.ec}, ${formatMm(moduleUm, s.language)} mm`,
     MARGIN,
     s.height - s.paper.footer,
     6.5,
@@ -242,7 +240,7 @@ function drawFrame(s: Sheet, a: Archive, { date, moduleUm }: PageOptions, page: 
 }
 
 function drawCover(s: Sheet, a: Archive): void {
-  const scale = s.width / 210; // Auf A3 im selben Umbruch, nur größer
+  const scale = s.width / 210; // Same line breaks on A3, only larger
   const width = s.width - 2 * MARGIN;
   const top = s.top + HEADER + 4;
   const bottom = s.height - s.paper.footer - 5;
@@ -254,7 +252,7 @@ function drawCover(s: Sheet, a: Archive): void {
     let y = top;
     for (const { kind, text } of blocks) {
       const font = kind === 'heading' ? s.fonts.bold : s.fonts.regular;
-      // Befehle und Beispiele stehen eingerückt hinter einem Strich.
+      // Commands and examples are indented behind a bar.
       const indent = kind === 'mono' ? 4 * scale : 0;
       const fontSize = kind === 'heading' ? size * 1.15 : size;
       y += kind === 'heading' ? lineHeight * 0.7 : lineHeight * 0.2;
@@ -285,7 +283,7 @@ export async function createArchivePdf(
   const pages = pageCount(a, options);
   const doc = await PDFDocument.create();
   const { language } = options;
-  doc.setTitle(`${pick(language, 'Papier-Backup', 'Paper backup')} ${a.name}`);
+  doc.setTitle(`${translate(language, 'Paper backup')} ${a.name}`);
   doc.setLanguage(language);
   doc.setProducer('QR-archive');
   const fonts = await embedPrintFonts(doc, fontData);
@@ -296,7 +294,7 @@ export async function createArchivePdf(
   if (options.cover) number++;
   if (options.cover && !skip()) {
     const s = addSheet();
-    drawFrame(s, a, options, number, pages, s.t('keine (Deckblatt)', 'none (cover sheet)'));
+    drawFrame(s, a, options, number, pages, s.t('none (cover sheet)'));
     drawCover(s, a);
   }
   for (let start = 0; start < total; start += perPage) {
@@ -304,7 +302,7 @@ export async function createArchivePdf(
     if (skip()) continue;
     const end = Math.min(total, start + perPage);
     const s = addSheet();
-    drawFrame(s, a, options, number, pages, `${start + 1}–${end} ${s.t('von', 'of')} ${total}`);
+    drawFrame(s, a, options, number, pages, s.t('{n} of {total}', { n: `${start + 1}–${end}`, total }));
     for (let i = start; i < end; i++) {
       const slot = i - start;
       const x = MARGIN + (slot % cols) * stepX;
@@ -325,19 +323,19 @@ export async function createArchivePdf(
       const labelY = y + labelOffset;
       const isRepair = i >= a.dataCount;
       const boldWidth = (s: string) => fonts.bold.widthOfTextAtSize(s, 7) / PT;
-      // Unter kleinen Codes ist nicht für alles Platz; „Rep.“ braucht mit Rahmen rund 9 mm.
+      // Small codes leave no room for everything; “Rep.” with its frame needs about 9 mm.
       const label = [`Code ${i + 1}/${total}`, `${i + 1}/${total}`].find((s) => boldWidth(s) <= side - (isRepair ? 9 : 0)) ?? String(i + 1);
       s.text(label, x, labelY, 7, fonts.bold);
       if (isRepair) {
         const count = `${i - a.dataCount + 1}/${a.repairCount}`;
         const room = side - boldWidth(label) - 3.5;
         const widthOf = (s: string) => fonts.regular.widthOfTextAtSize(s, 6) / PT;
-        // Bei großen Nummern ist neben der Codenummer nicht genug Platz.
-        const t = [`${s.t('Reparatur', 'Repair')} ${count}`, `Rep. ${count}`].find((s) => widthOf(s) <= room) ?? 'Rep.';
+        // Large numbers leave too little room next to the code number.
+        const tag = [`${s.t('Repair')} ${count}`, `Rep. ${count}`].find((s) => widthOf(s) <= room) ?? 'Rep.';
         const size = 6;
-        const w = widthOf(t);
+        const w = widthOf(tag);
         s.box(x + side - w - 2, labelY - 2.4, w + 2, 3.3, 0.15);
-        s.text(t, x + side - w - 1, labelY, size);
+        s.text(tag, x + side - w - 1, labelY, size);
       }
       onProgress?.(i + 1, total);
     }

@@ -1,9 +1,9 @@
-/** Feste Größen aus der QR-Norm (ISO/IEC 18004). */
+/** Fixed values from the QR standard (ISO/IEC 18004). */
 
 export const EC_LEVELS = ['L', 'M', 'Q', 'H'] as const;
 export type EcLevel = (typeof EC_LEVELS)[number];
 
-/** Vorgeschriebener weißer Rand, in Modulen. */
+/** Required white margin, in modules. */
 export const QUIET_ZONE = 4;
 
 // Index = Version - 1
@@ -20,15 +20,15 @@ const EC_BLOCKS: Record<EcLevel, number[]> = {
   H: [1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81],
 };
 
-/** Module pro Seite, ohne weißen Rand. */
+/** Modules per side, without the quiet zone. */
 export function modulesPerSide(version: number): number {
   return 17 + 4 * version;
 }
 
-/** Platz für Daten in Bytes, ohne Fehlerkorrektur, aber mit dem Kopf für Modus und Länge. */
+/** Space for data in bytes, without error correction but including the mode and length header. */
 function dataCodewords(version: number, ec: EcLevel): number {
   if (!Number.isInteger(version) || version < 1 || version > 40) {
-    throw new RangeError(`Ungültige QR-Version: ${version}`);
+    throw new RangeError(`Invalid QR version: ${version}`);
   }
   let bits = (16 * version + 128) * version + 64;
   if (version >= 2) {
@@ -40,13 +40,13 @@ function dataCodewords(version: number, ec: EcLevel): number {
   return Math.floor(bits / 8) - EC_CODEWORDS_PER_BLOCK[ec][i]! * EC_BLOCKS[ec][i]!;
 }
 
-/** Nutzbare Bytes im Byte-Modus. */
+/** Usable bytes in byte mode. */
 export function byteCapacity(version: number, ec: EcLevel): number {
-  // Kopf: 4 Bit Modus + 8 bzw. 16 Bit Länge
+  // Header: 4 bits mode + 8 or 16 bits length
   return Math.floor((dataCodewords(version, ec) * 8 - 4 - (version < 10 ? 8 : 16)) / 8);
 }
 
-/** Nutzbare Zeichen im alphanumerischen Modus: Großbuchstaben, Ziffern, Leerzeichen und $%*+-./: */
+/** Usable characters in alphanumeric mode: capital letters, digits, space and $%*+-./: */
 export function textCapacity(version: number, ec: EcLevel): number {
   const bits = dataCodewords(version, ec) * 8 - 4 - (version < 10 ? 9 : version < 27 ? 11 : 13);
   return Math.floor(bits / 11) * 2 + (bits % 11 >= 6 ? 1 : 0);

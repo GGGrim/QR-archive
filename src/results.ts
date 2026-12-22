@@ -10,13 +10,13 @@ export interface Row {
   copies: number;
   read: Set<number>;
   hits: number;
-  /** Kleinste Auflösung, bei der diese Kombination gelesen wurde. */
+  /** Lowest resolution at which this combination was read. */
   minPx: number | null;
 }
 
 type Combo = Pick<Row, 'version' | 'ec' | 'moduleUm' | 'copies'>;
 
-/** Sammelt, welche Kombinationen gelesen wurden. */
+/** Collects which combinations have been read. */
 export class Results {
   private rows = new Map<string, Row>();
 
@@ -31,12 +31,12 @@ export class Results {
     return row;
   }
 
-  /** Verwirft alles und trägt die erwarteten Kombinationen als "fehlt" ein. */
+  /** Discards everything and enters the expected combinations as "missing". */
   reset(plan: TestPlan): void {
     this.rows.clear();
     for (const version of plan.versions) {
       for (const moduleUm of plan.modulesUm) {
-        // Was nicht auf A4 passt, steht auch nicht im PDF.
+        // What does not fit on A4 is not in the PDF either.
         if (bytesPerPage(version, moduleUm, plan.ec) === 0) continue;
         this.row({ version, moduleUm, ec: plan.ec, copies: plan.copies });
       }
@@ -74,10 +74,7 @@ export class Results {
       ].join(';'),
     );
     return [
-      t(
-        'QR-Version;Fehlerkorrektur;Modul mm;Bytes pro Code;Bytes pro Seite;Gelesen;Exemplare;Treffer;Min. Pixel pro Modul;Quelle',
-        'QR version;Error correction;Module mm;Bytes per code;Bytes per page;Read;Copies;Hits;Min. pixels per module;Source',
-      ),
+      t('QR version;Error correction;Module mm;Bytes per code;Bytes per page;Read;Copies;Hits;Min. pixels per module;Source'),
       ...lines,
     ].join('\r\n');
   }

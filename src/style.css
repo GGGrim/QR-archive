@@ -2,23 +2,23 @@
   color-scheme: light;
   --ink: #172c3c;
   --nav: #172c3c;
-  /* petrol: gefüllte Flächen mit weißer Schrift, accent: Schrift und Linien */
-  --petrol: #007d78;
-  --petrol-dark: #006560;
+  /* teal: filled areas with white text, accent: text and lines */
+  --teal: #007d78;
+  --teal-dark: #006560;
   --accent: #007d78;
   --paper: #f6f4ef;
   --white: #fff;
   --card: #fff;
   --mist: #dce7e5;
   --line: #dce7e5;
-  --on-petrol: #fff;
+  --on-teal: #fff;
   --slate: #637581;
   --control: #a9b8bb;
   --dash: #8fb3b0;
   --error: #a3341f;
   --nav-height: 0px;
   font: 15px/1.5 'Inter Variable', system-ui, sans-serif;
-  accent-color: var(--petrol);
+  accent-color: var(--teal);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -34,12 +34,12 @@
   --dash: #5b8a88;
   --error: #ff9c86;
 }
-/* Hoher Kontrast: Schrift mindestens 7:1, größer, und jede Fläche mit deutlichem Rand. */
+/* High contrast: text at least 7:1, larger, and a clear border around every area. */
 :root[data-contrast='high'] {
   --ink: #000;
   --nav: #000;
-  --petrol: #004d49;
-  --petrol-dark: #002e2b;
+  --teal: #004d49;
+  --teal-dark: #002e2b;
   --accent: #004d49;
   --paper: #fff;
   --card: #fff;
@@ -53,9 +53,9 @@
 }
 :root[data-contrast='high'][data-theme='dark'] {
   --ink: #fff;
-  --petrol: #ffe600;
-  --petrol-dark: #fff;
-  --on-petrol: #000;
+  --teal: #ffe600;
+  --teal-dark: #fff;
+  --on-teal: #000;
   --accent: #ffe600;
   --paper: #000;
   --card: #000;
@@ -79,7 +79,7 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 .sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 32px 10px; background: var(--nav); display: flex; flex-direction: column; gap: 6px; }
 .sidebar a { display: flex; align-items: center; gap: 18px; min-height: 54px; padding: 8px 20px; border-radius: 8px; color: var(--white); text-decoration: none; font-size: 1.05rem; line-height: 1.3; }
 .sidebar a:hover { background: rgb(255 255 255 / 0.08); }
-.sidebar a[aria-current] { background: var(--petrol); color: var(--on-petrol); }
+.sidebar a[aria-current] { background: var(--teal); color: var(--on-teal); }
 .sidebar a:focus-visible { outline-color: var(--white); outline-offset: -3px; }
 .sidebar .brand, .sidebar .brand:hover { background: none; gap: 14px; margin-bottom: 24px; padding-inline: 14px; font-size: 1.4rem; font-weight: 700; }
 .brand svg { width: 48px; height: 58px; stroke-width: 2.4; }
@@ -88,14 +88,14 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 
 .short { display: none; }
 
-/* Sprache und Farbschema, oben rechts auf jeder Seite */
+/* Language and colour scheme, at the top right of every page */
 .topbar { position: absolute; top: 28px; right: 32px; z-index: 1; display: flex; gap: 8px; }
 .topbar .brand { display: none; }
 .topbar label { position: relative; display: flex; align-items: center; }
 .topbar label svg { position: absolute; left: 10px; width: 18px; height: 18px; pointer-events: none; color: var(--slate); }
 .topbar select { width: auto; min-height: 40px; padding: 6px 8px 6px 36px; }
 
-/* Seitenaufbau */
+/* Page structure */
 .view { min-height: 100dvh; display: flex; flex-direction: column; }
 .view > header { padding: 26px 350px 16px 32px; }
 .view > header p { margin-top: 4px; color: var(--slate); font-size: 1.1rem; }
@@ -113,11 +113,11 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 .fields + .hint { margin-top: 8px; }
 .error { color: var(--error); }
 
-/* Bedienelemente */
+/* Controls */
 input, select, button { font: inherit; color: inherit; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 42px; padding: 8px 22px; border: 1.5px solid transparent; border-radius: 8px; background: none; font-weight: 600; cursor: pointer; }
-.primary { background: var(--petrol); color: var(--on-petrol); }
-.primary:hover { background: var(--petrol-dark); }
+.primary { background: var(--teal); color: var(--on-teal); }
+.primary:hover { background: var(--teal-dark); }
 .outline { border-color: var(--accent); background: var(--card); color: var(--accent); }
 .outline:hover { background: var(--mist); }
 .quiet { min-height: 34px; padding: 4px 12px; color: var(--accent); }
@@ -140,7 +140,7 @@ input[type='checkbox'] { width: 18px; height: 18px; margin: 0; flex: none; }
 .dropzone > span { color: var(--slate); }
 .dropzone.over { border-color: var(--accent); background: var(--mist); }
 
-/* Archiv erstellen */
+/* Create archive */
 .list { padding-bottom: 4px; }
 .list ul { padding: 0; list-style: none; max-height: 330px; overflow-y: auto; }
 .list li { display: flex; align-items: center; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -169,24 +169,24 @@ h3 { font-size: 1rem; line-height: 1.3; }
 .pager button { display: grid; place-items: center; width: 46px; height: 40px; border: 1.5px solid var(--control); border-radius: 8px; background: var(--card); cursor: pointer; }
 .pager button:hover:enabled { background: var(--mist); }
 
-/* Archiv wiederherstellen */
+/* Restore archive */
 #status { margin-top: 14px; overflow-wrap: anywhere; }
 #stage { position: relative; margin-top: 14px; background: var(--nav); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 #stage video, #overlay { display: block; width: 100%; max-height: 78dvh; object-fit: contain; }
 #stage video:not([hidden]) + #overlay { position: absolute; inset: 0; height: 100%; }
 #stage-progress { position: absolute; right: 8px; bottom: 8px; padding: 4px 12px; border-radius: 6px; background: rgb(0 0 0 / 0.75); color: var(--white); font-variant-numeric: tabular-nums; }
 #camera-controls { margin-top: 10px; }
-#torch[aria-pressed='true'] { background: var(--petrol); color: var(--on-petrol); }
+#torch[aria-pressed='true'] { background: var(--teal); color: var(--on-teal); }
 #camera-info, #camera-controls + .hint, #camera-info + .hint { margin-top: 8px; }
 input[type='range'] { width: 100%; min-height: 42px; margin: 0; }
 .archive { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .archive p { margin: 6px 0 12px; }
 .archive progress { display: block; width: 100%; height: 10px; margin-top: 8px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: var(--mist); }
 .archive progress::-webkit-progress-bar { background: var(--mist); }
-.archive progress::-webkit-progress-value { background: var(--petrol); }
-.archive progress::-moz-progress-bar { background: var(--petrol); }
+.archive progress::-webkit-progress-value { background: var(--teal); }
+.archive progress::-moz-progress-bar { background: var(--teal); }
 
-/* Übersicht */
+/* Overview */
 .action { display: grid; align-content: start; gap: 10px; color: inherit; text-decoration: none; padding: 28px; height: 100%; }
 .action:hover { border-color: var(--accent); }
 .action svg { width: 44px; height: 44px; color: var(--accent); }
@@ -194,7 +194,7 @@ input[type='range'] { width: 100%; min-height: 42px; margin: 0; }
 .action h2 { margin: 0; font-size: 1.3rem; }
 .prose ul { display: grid; gap: 8px; padding-left: 20px; max-width: 75ch; }
 
-/* Messwerkzeug */
+/* Measuring tool */
 fieldset { border: 0; padding: 0; margin: 14px 0; }
 legend { padding: 0 0 4px; font-size: 0.95rem; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
@@ -207,7 +207,7 @@ th { color: var(--slate); font-weight: 500; }
 tr.done td:nth-child(5) { color: var(--accent); font-weight: 600; }
 tr.missing td { color: var(--slate); }
 
-/* Bedienung mit dem Finger: Ablegen gibt es dort nicht, dafür die Kamera-App. */
+/* Touch input: no drag and drop there, but the camera app instead. */
 @media not ((hover: none) and (pointer: coarse)) {
   .touch { display: none !important; }
 }
@@ -215,7 +215,7 @@ tr.missing td { color: var(--slate); }
   .mouse { display: none; }
   .button, .icon, .checks label, .pager button { min-height: 46px; }
   .icon, .pager button { min-width: 46px; }
-  /* Unter 16px vergrößert Safari beim Antippen die ganze Seite. */
+  /* Below 16px, Safari zooms the whole page when a field is tapped. */
   select, input { font-size: 16px; }
 }
 
@@ -226,7 +226,7 @@ tr.missing td { color: var(--slate); }
   .sidebar .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sidebar .brand svg { width: 38px; height: 46px; }
 }
-/* Handy quer: Die Leiste muss auf den niedrigen Bildschirm passen. */
+/* Phone in landscape: the bar has to fit on the low screen. */
 @media (max-height: 520px) and (min-width: 761px) {
   .sidebar { padding-block: 10px; }
   .sidebar .brand { display: none; }
@@ -258,12 +258,12 @@ tr.missing td { color: var(--slate); }
   footer .button { flex: 1 1 auto; }
   .strip { grid-template-columns: auto 1fr; }
 }
-/* Hochkant ist neben den Auswahlfeldern nur Platz für das Logo. */
+/* In portrait, only the logo fits next to the select boxes. */
 @media (max-width: 480px) {
   .topbar .brand span { display: none; }
 }
 
-/* Hoher Kontrast: Zustände nicht nur über Farbe oder Transparenz zeigen. */
+/* High contrast: do not show states by colour or transparency alone. */
 [data-contrast='high'] :is(.card, .pager button, select, input[type='number'], .button, .capacity, .archive progress) { border-width: 2px; border-style: solid; }
 [data-contrast='high'] .archive progress { border-color: var(--line); height: 18px; }
 [data-contrast='high'] .quiet { border-color: var(--accent); }

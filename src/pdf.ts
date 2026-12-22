@@ -6,7 +6,7 @@ import { embedPrintFonts, type PrintFontData } from './print-font';
 import { QUIET_ZONE, byteCapacity } from './qr-spec';
 
 const PT = 72 / 25.4;
-/** Länge der gedruckten Kontrolllinie in mm. */
+/** Length of the printed control line in mm. */
 export const RULER_MM = 100;
 
 export function formatMm(um: number, lang: Language = language()): string {
@@ -20,10 +20,10 @@ export async function createTestPdf(
 ): Promise<Uint8Array<ArrayBuffer>> {
   const { pages } = layoutPlan(plan);
   const total = pages.reduce((n, p) => n + p.length, 0);
-  if (total === 0) throw new Error(t('Keine Kombination passt auf eine A4-Seite.', 'No combination fits on an A4 page.'));
+  if (total === 0) throw new Error(t('No combination fits on an A4 page.'));
 
   const doc = await PDFDocument.create();
-  doc.setTitle(t('QR-Testseiten', 'QR test pages'));
+  doc.setTitle(t('QR test pages'));
   doc.setLanguage(language());
   const { regular: font } = await embedPrintFonts(doc, fontData);
   let done = 0;
@@ -33,8 +33,8 @@ export async function createTestPdf(
     const text = (s: string, x: number, y: number, size: number) =>
       page.drawText(s, { x: x * PT, y: (PAGE.height - y) * PT, size, font });
 
-    text(`${t('QR-Testseite', 'QR test page')} ${pageIndex + 1}/${pages.length}`, PAGE.margin, PAGE.margin + 4, 11);
-    text(t('In tatsächlicher Größe (100 %) drucken.', 'Print at actual size (100%).'), PAGE.margin, PAGE.margin + 8.5, 7.5);
+    text(`${t('QR test page')} ${pageIndex + 1}/${pages.length}`, PAGE.margin, PAGE.margin + 4, 11);
+    text(t('Print at actual size (100%).'), PAGE.margin, PAGE.margin + 8.5, 7.5);
     const rulerX = PAGE.width - PAGE.margin - RULER_MM;
     const rulerY = PAGE.margin + 6;
     const line = (x1: number, y1: number, x2: number, y2: number) =>
@@ -45,11 +45,11 @@ export async function createTestPdf(
       });
     line(rulerX, rulerY, rulerX + RULER_MM, rulerY);
     for (let mm = 0; mm <= RULER_MM; mm += 10) line(rulerX + mm, rulerY - 1.5, rulerX + mm, rulerY);
-    text(t(`Kontrolle: Diese Linie muss ${RULER_MM} mm lang sein.`, `Check: this line must be ${RULER_MM} mm long.`), rulerX, rulerY + 3.5, 7);
+    text(t('Check: this line must be {length} mm long.', { length: RULER_MM }), rulerX, rulerY + 3.5, 7);
 
     for (const { code, x, y, size } of codes) {
       const matrix = await encodeTestCode(code);
-      // Als 1-Bit-Maske statt Rechtecken: keine Fugen zwischen den Modulen.
+      // A 1-bit mask instead of rectangles: no gaps between the modules.
       const image = doc.context.register(
         doc.context.flateStream(packBits(matrix), {
           Type: 'XObject',

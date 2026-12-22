@@ -1,4 +1,4 @@
-/** Anordnung der Testcodes auf A4. Alle Maße in mm, Ursprung oben links. */
+/** Layout of the test codes on A4. All dimensions in mm, origin at the top left. */
 import { QUIET_ZONE, byteCapacity, modulesPerSide, type EcLevel } from './qr-spec';
 import type { TestCode } from './payload';
 
@@ -17,13 +17,13 @@ export interface Placed {
   code: TestCode;
   x: number;
   y: number;
-  /** Kantenlänge einschließlich weißem Rand. */
+  /** Edge length including the quiet zone. */
   size: number;
 }
 
 export interface Layout {
   pages: Placed[][];
-  /** Kombinationen, die nicht auf eine Seite passen. */
+  /** Combinations that do not fit on a page. */
   tooLarge: TestCode[];
 }
 
@@ -31,14 +31,14 @@ export function outerSize(version: number, moduleUm: number): number {
   return ((modulesPerSide(version) + 2 * QUIET_ZONE) * moduleUm) / 1000;
 }
 
-/** Nutzdaten in Bytes auf einer A4-Seite, die nur aus dieser Kombination besteht. */
+/** Payload in bytes on an A4 page that consists only of this combination. */
 export function bytesPerPage(version: number, moduleUm: number, ec: EcLevel): number {
   const size = outerSize(version, moduleUm);
   const count = Math.floor(AREA_WIDTH / size) * Math.floor(AREA_HEIGHT / (size + PAGE.label));
   return count * byteCapacity(version, ec);
 }
 
-/** Zeilenweise Packung, große Codes zuerst. */
+/** Packs row by row, large codes first. */
 export function layoutPlan(plan: TestPlan): Layout {
   const codes: TestCode[] = [];
   for (const version of plan.versions) {

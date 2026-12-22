@@ -1,11 +1,11 @@
 /**
- * Archivformate QRA1 und QRA2. Vollständig beschrieben auf dem Deckblatt (src/cover.ts); das
- * Format muss sich allein damit nachbauen lassen. Änderungen brauchen eine neue Kennung.
+ * Archive formats QRA1 and QRA2. The cover sheet (src/locales/cover-en.ts) describes them
+ * completely; it has to be enough to reimplement them. Changes need a new identifier.
  *
- * Jeder QR-Code enthält Text:
- *   QRA1 28E2B585 D0007/0034+0006 0019721 <920 Zeichen Base32><8 Zeichen CRC-32>
- * QRA2 ist gleich aufgebaut, nur mit anderer Länge des Base32-Teils, je nach QR-Version und
- * Fehlerkorrektur. Mit 920 Zeichen heißt das Format immer QRA1.
+ * Every QR code contains text:
+ *   QRA1 28E2B585 D0007/0034+0006 0019721 <920 characters Base32><8 characters CRC-32>
+ * QRA2 has the same structure, only the length of the Base32 part differs, depending on the QR
+ * version and error correction. With 920 characters, the format is always called QRA1.
  */
 import { interpolate } from './gf256';
 import { gunzip, gzip } from './gzip';
@@ -20,10 +20,10 @@ export interface QrType {
 export const DEFAULT_QR: QrType = { version: 20, ec: 'M' };
 export const LABEL_CHARS = 38;
 export const CRC_CHARS = 8;
-/** Bytes pro Code bei QRA1. */
+/** Bytes per code in QRA1. */
 const QRA1_BLOCK = 575;
 
-/** So viele Bytes der Datei passen in einen Code. Base32: 8 Zeichen = 5 Bytes. */
+/** How many bytes of the file fit into one code. Base32: 8 characters = 5 bytes. */
 export function blockSize({ version, ec }: QrType): number {
   return Math.floor((textCapacity(version, ec) - LABEL_CHARS - CRC_CHARS) / 8) * 5;
 }
@@ -39,7 +39,7 @@ export const REPAIR_PERCENT = [15, 30, 50, 100] as const;
 export interface Part {
   id: string;
   repair: boolean;
-  /** Ab 1, wie gedruckt. */
+  /** Starting at 1, as printed. */
   number: number;
   dataCount: number;
   repairCount: number;
@@ -53,17 +53,17 @@ export interface Archive {
   size: number;
   sha256: string;
   qr: QrType;
-  /** Bytes pro Code. */
+  /** Bytes per code. */
   blockSize: number;
   streamLength: number;
   dataCount: number;
   repairCount: number;
-  /** Inhalt der QR-Codes, erst Daten, dann Reparatur. */
+  /** Content of the QR codes, data first, then repair. */
   codes: string[];
 }
 
 export function base32(bytes: Uint8Array): string {
-  if (bytes.length % 5) throw new RangeError('Länge muss durch 5 teilbar sein.');
+  if (bytes.length % 5) throw new RangeError('The length must be divisible by 5.');
   let out = '';
   let value = 0;
   let bits = 0;
@@ -109,7 +109,7 @@ export function groupCount(dataCount: number, repairCount: number): number {
   return Math.ceil((dataCount + repairCount) / GROUP);
 }
 
-/** Stelle des Polynoms, für die ein Code steht; index ab 0. */
+/** Position on the polynomial that a code stands for; index starts at 0. */
 function position(repair: boolean, index: number, groups: number): number {
   const place = Math.floor(index / groups);
   return repair ? 255 - place : place;
@@ -124,7 +124,7 @@ function encodePart(p: Part): string {
 
 const PATTERN = /^QRA[12] ([0-9A-F]{8}) ([DR])(\d{4})\/(\d{4})\+(\d{4}) (\d{7}) ((?:[A-Z2-7]{8})+)([0-9A-F]{8})$/;
 
-/** Liefert null, wenn es kein unbeschädigter Archivcode ist. */
+/** Returns null unless this is an undamaged archive code. */
 export function parsePart(text: string): Part | null {
   const m = PATTERN.exec(text);
   if (!m || crcText(text.slice(0, -8)) !== m[8]) return null;
@@ -155,7 +155,7 @@ export async function createArchive(
   const dataCount = Math.ceil(stream.length / size);
   const repairCount = Math.max(1, Math.ceil((dataCount * repairPercent) / 100));
   if (stream.length > MAX_STREAM || dataCount + repairCount > MAX_CODES) {
-    throw new Error(t('Die Datei ist zu groß für ein Papier-Backup (Grenze: 9999 Codes).', 'The file is too large for a paper backup (limit: 9999 codes).'));
+    throw new Error(t('The file is too large for a paper backup (limit: 9999 codes).'));
   }
   const id = (await sha256(stream)).slice(0, 8).toUpperCase();
   const blocks = Array.from({ length: dataCount }, (_, i) => {
@@ -182,7 +182,7 @@ export interface Restored {
   data: Uint8Array<ArrayBuffer>;
 }
 
-/** Sammelt die Codes eines Archivs, in beliebiger Reihenfolge und auch mehrfach. */
+/** Collects the codes of an archive, in any order and with duplicates. */
 export class Collection {
   readonly data = new Map<number, Uint8Array>();
   readonly repair = new Map<number, Uint8Array>();
@@ -194,7 +194,7 @@ export class Collection {
     return `${p.id}/${p.dataCount}/${p.repairCount}/${p.streamLength}/${p.block.length}`;
   }
 
-  /** true, wenn der Code neu ist. */
+  /** true if the code is new. */
   add(p: Part): boolean {
     const target = p.repair ? this.repair : this.data;
     if (target.has(p.number)) return false;
@@ -208,7 +208,7 @@ export class Collection {
     return out;
   }
 
-  /** Wie viele weitere Codes mindestens nötig sind; 0 = vollständig herstellbar. */
+  /** Minimum number of further codes needed; 0 = can be restored completely. */
   get needed(): number {
     const groups = groupCount(this.first.dataCount, this.first.repairCount);
     const lack = new Array<number>(groups).fill(0);
@@ -218,7 +218,7 @@ export class Collection {
   }
 
   async restore(): Promise<Restored> {
-    if (this.needed) throw new Error(t('Es fehlen noch Codes.', 'Some codes are still missing.'));
+    if (this.needed) throw new Error(t('Some codes are still missing.'));
     const { dataCount, repairCount, streamLength, id } = this.first;
     const groups = groupCount(dataCount, repairCount);
     const blocks = new Map(this.data);
@@ -243,10 +243,10 @@ export class Collection {
     const padded = new Uint8Array(dataCount * size);
     for (const [n, block] of blocks) padded.set(block, (n - 1) * size);
     const stream = padded.slice(0, streamLength);
-    if ((await sha256(stream)).slice(0, 8).toUpperCase() !== id) throw new Error(t('Die Daten passen nicht zur Backup-ID.', 'The data does not match the backup ID.'));
+    if ((await sha256(stream)).slice(0, 8).toUpperCase() !== id) throw new Error(t('The data does not match the backup ID.'));
     const file = await gunzip(stream);
     const actual = await sha256(file.data);
-    if (file.sha256 && file.sha256 !== actual) throw new Error(t('Die SHA-256-Prüfsumme der Datei stimmt nicht.', 'The SHA-256 checksum of the file does not match.'));
+    if (file.sha256 && file.sha256 !== actual) throw new Error(t('The SHA-256 checksum of the file does not match.'));
     return { ...file, sha256: actual };
   }
 }

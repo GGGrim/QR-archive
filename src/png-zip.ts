@@ -1,7 +1,7 @@
-/** Auflösung in PNG-Dateien eintragen und mehrere Dateien in ein ZIP packen (ohne Kompression). */
+/** Writes the resolution into PNG files and packs several files into a ZIP (without compression). */
 import { crc32 } from './payload';
 
-/** Fügt den pHYs-Eintrag ein, damit Druckprogramme die richtige Größe wählen. */
+/** Inserts the pHYs chunk so that printing software chooses the correct size. */
 export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array<ArrayBuffer> {
   const chunk = new Uint8Array(21);
   const view = new DataView(chunk.buffer);
@@ -12,7 +12,7 @@ export function setPngDpi(png: Uint8Array, dpi: number): Uint8Array<ArrayBuffer>
   view.setUint32(12, perMetre);
   chunk[16] = 1;
   view.setUint32(17, crc32(chunk.subarray(4, 17)));
-  const HEAD = 33; // Signatur und IHDR
+  const HEAD = 33; // signature and IHDR
   const out = new Uint8Array(png.length + chunk.length);
   out.set(png.subarray(0, HEAD));
   out.set(chunk, HEAD);
@@ -32,7 +32,7 @@ export function zip(files: { name: string; data: Uint8Array<ArrayBuffer> }[], da
     const common = new Uint8Array(26);
     const view = new DataView(common.buffer);
     view.setUint16(0, 20, true);
-    view.setUint16(2, 0x0800, true); // Namen in UTF-8
+    view.setUint16(2, 0x0800, true); // names in UTF-8
     view.setUint16(6, time, true);
     view.setUint16(8, day, true);
     view.setUint32(10, crc32(data), true);

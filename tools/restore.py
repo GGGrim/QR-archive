@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Stellt eine Datei aus dem Text der QR-Codes wieder her, ohne QR-archive.
+"""Restores a file from the text of the QR codes, without QR-archive.
 
-Unabhängig vom Programm nur nach der Beschreibung auf dem Deckblatt geschrieben,
-braucht nichts außer Python. Eingabe: eine Zeile pro Code, Reihenfolge egal, z. B.
+Written independently of the app, using only the description on the cover sheet.
+Needs nothing but Python. Input: one line per code, in any order, for example
 
-    zbarimg -q --raw seite*.png | python3 wiederherstellen.py ZIELORDNER
+    zbarimg -q --raw page*.png | python3 restore.py TARGET_FOLDER
 """
 import base64, gzip, hashlib, os, re, sys, zlib
 
@@ -47,7 +47,7 @@ def main():
         key = (m[1], int(m[4]), int(m[5]), int(m[6]), len(t))
         archives.setdefault(key, {})[m[2], int(m[3]) - 1] = base64.b32decode(t[38:-8])
     if not archives:
-        sys.exit("Keine Codes gefunden.")
+        sys.exit("No codes found.")
     for (ident, d, r, length, _), codes in archives.items():
         g = -(-(d + r) // 200)
         for i in range(d):
@@ -56,11 +56,11 @@ def main():
             same = [(n // g if k == "D" else 255 - n // g, b) for (k, n), b in codes.items() if n % g == i % g]
             need = len(range(i % g, d, g))
             if len(same) < need:
-                sys.exit(f"{ident}: Zu viele Codes fehlen, zum Beispiel D{i + 1:04}.")
+                sys.exit(f"{ident}: Too many codes are missing, for example D{i + 1:04}.")
             codes["D", i] = value_at(same[:need], i // g)
         stream = b"".join(codes["D", i] for i in range(d))[:length]
         if hashlib.sha256(stream).hexdigest()[:8].upper() != ident:
-            sys.exit(f"{ident}: Die Daten passen nicht zur Backup-ID.")
+            sys.exit(f"{ident}: The data does not match the backup ID.")
         data = gzip.decompress(stream)
         name = stream[10:stream.index(0, 10)].decode("utf-8", "replace")
         name = os.path.basename(name.replace("\\", "/")) or ident

@@ -7,7 +7,7 @@ import { Camera, FRONT, cameraError, listCameras, type CameraInfo } from './came
 import { fitBitmap } from './canvas-limit';
 import type { Detection } from './decode';
 import { Decoder } from './decoder';
-import { LANGUAGES, decimal, initLanguage, language, onLanguage, setLanguage, t, type Language } from './i18n';
+import { LANGUAGES, decimal, initLanguage, language, onLanguage, plural, setLanguage, t, type Language } from './i18n';
 import { bytesPerPage, layoutPlan, type TestPlan } from './layout';
 import { createTestPdf, formatMm } from './pdf';
 import { loadPrintFonts } from './print-font';
@@ -15,7 +15,7 @@ import { EC_LEVELS, byteCapacity } from './qr-spec';
 import { Results } from './results';
 import { isPdf, pdfError, pdfPages } from './scan-pdf';
 
-// Ohne diese Zeile lädt zxing-wasm die Datei von einem CDN.
+// Without this line, zxing-wasm loads the file from a CDN.
 prepareZXingModule({ overrides: { locateFile: () => wasmUrl } });
 
 initLanguage();
@@ -25,7 +25,7 @@ const MODULES_UM = [250, 300, 400, 500, 600, 800, 1000];
 const DEFAULT_PLAN: TestPlan = { versions: [10, 15, 20, 25, 30, 40], modulesUm: [300, 400, 500, 800], ec: 'M', copies: 1 };
 const PLAN_KEY = 'testplan';
 
-// --- Testseiten -------------------------------------------------------
+// --- Test pages -------------------------------------------------------
 
 const ecSelect = $<HTMLSelectElement>('ec');
 const copiesInput = $<HTMLInputElement>('copies');
@@ -37,7 +37,7 @@ function loadPlan(): TestPlan {
     const p = JSON.parse(localStorage.getItem(PLAN_KEY) ?? '') as TestPlan;
     if (Array.isArray(p.versions) && Array.isArray(p.modulesUm) && EC_LEVELS.includes(p.ec) && p.copies >= 1) return p;
   } catch {
-    // nichts oder Unbrauchbares gespeichert
+    // nothing or something unusable was stored
   }
   return DEFAULT_PLAN;
 }
@@ -70,17 +70,14 @@ function readPlan(): TestPlan {
 function updatePlanInfo(): void {
   const { pages, tooLarge } = layoutPlan(readPlan());
   const count = pages.reduce((n, p) => n + p.length, 0);
-  const skipped = () => [...new Set(tooLarge.map((c) => `V${c.version} ${t('mit', 'at')} ${formatMm(c.moduleUm)} mm`))].join(', ');
+  const skipped = () => [...new Set(tooLarge.map((c) => t('V{version} at {size} mm', { version: c.version, size: formatMm(c.moduleUm) })))].join(', ');
   pdfButton.disabled = count === 0;
   showInfo(
     planInfo,
     () =>
       (count === 0
-        ? t('Bitte mindestens eine Version und eine Modulgröße wählen, die auf A4 passen.', 'Please choose at least one version and one module size that fit on A4.')
-        : t(
-            `${count} Codes auf ${pages.length} ${pages.length === 1 ? 'Seite' : 'Seiten'} A4.`,
-            `${count} codes on ${pages.length} A4 ${pages.length === 1 ? 'page' : 'pages'}.`,
-          )) + (tooLarge.length ? ` ${t('Zu groß für A4, wird ausgelassen', 'Too large for A4, will be skipped')}: ${skipped()}.` : ''),
+        ? t('Please choose at least one version and one module size that fit on A4.')
+        : t(pages.length === 1 ? '{count} codes on {pages} A4 page.' : '{count} codes on {pages} A4 pages.', { count, pages: pages.length })) + (tooLarge.length ? ` ${t('Too large for A4, will be skipped')}: ${skipped()}.` : ''),
   );
 }
 
@@ -93,24 +90,24 @@ copiesInput.value = String(initialPlan.copies);
 $('plan').addEventListener('input', () => {
   localStorage.setItem(PLAN_KEY, JSON.stringify(readPlan()));
   updatePlanInfo();
-  // Solange nichts gelesen wurde, folgt die Ergebnisliste der Auswahl.
+  // As long as nothing has been read, the list of results follows the selection.
   if (results.list().every((r) => r.hits === 0)) resetResults();
 });
 $('plan').addEventListener('submit', async (e) => {
   e.preventDefault();
   pdfButton.disabled = true;
   try {
-    const pdf = await createTestPdf(readPlan(), await loadPrintFonts(), (done, total) => showInfo(planInfo, () => t(`Erzeuge Code ${done} von ${total} …`, `Creating code ${done} of ${total} …`)));
-    download(pdf, 'application/pdf', t('qr-testseiten.pdf', 'qr-test-pages.pdf'));
+    const pdf = await createTestPdf(readPlan(), await loadPrintFonts(), (done, total) => showInfo(planInfo, () => t('Creating code {done} of {total} …', { done, total })));
+    download(pdf, 'application/pdf', t('qr-test-pages.pdf'));
     updatePlanInfo();
   } catch (err) {
-    showError(planInfo, () => `${t('PDF konnte nicht erzeugt werden', 'The PDF could not be created')}: ${err instanceof Error ? err.message : String(err)}`);
+    showError(planInfo, () => `${t('The PDF could not be created')}: ${err instanceof Error ? err.message : String(err)}`);
   } finally {
     pdfButton.disabled = false;
   }
 });
 
-// --- Messergebnis ---------------------------------------------------------
+// --- Results --------------------------------------------------------------
 
 const results = new Results();
 let source = '';
@@ -131,7 +128,7 @@ function renderResults(): void {
         `${r.version}-${r.ec}`,
         String(byteCapacity(r.version, r.ec)),
         decimal(bytesPerPage(r.version, r.moduleUm, r.ec) / 1000, 1),
-        r.copies === 1 ? (r.read.size ? t('ja', 'yes') : t('fehlt', 'missing')) : `${r.read.size} ${t('von', 'of')} ${r.copies}`,
+        r.copies === 1 ? (r.read.size ? t('yes') : t('missing')) : t('{n} of {total}', { n: r.read.size, total: r.copies }),
         String(r.hits),
         r.minPx === null ? '–' : decimal(r.minPx, 1),
       ];
@@ -144,19 +141,19 @@ function renderResults(): void {
     .map((r) => ({ r, bytes: bytesPerPage(r.version, r.moduleUm, r.ec) }))
     .sort((a, b) => b.bytes - a.bytes)[0];
   $('summary').textContent =
-    t(`${read.length} von ${rows.length} Kombinationen gelesen.`, `${read.length} of ${rows.length} combinations read.`) +
+    t('{read} of {total} combinations read.', { read: read.length, total: rows.length }) +
     (best
-      ? ` ${t('Höchste gelesene Dichte', 'Highest density read')}: V${best.r.version} ${t('mit', 'at')} ${formatMm(best.r.moduleUm)} mm, ${decimal(best.bytes / 1000, 1)} ${t('kB pro Seite', 'kB per page')}.`
+      ? ` ${t('Highest density read')}: ${t('V{version} at {size} mm', { version: best.r.version, size: formatMm(best.r.moduleUm) })}, ${decimal(best.bytes / 1000, 1)} ${t('kB per page')}.`
       : '');
   $<HTMLButtonElement>('csv').disabled = read.length === 0;
 }
 
 $('reset').addEventListener('click', resetResults);
 $('csv').addEventListener('click', () =>
-  download('\ufeff' + results.toCsv(source), 'text/csv;charset=utf-8', t('qr-kameratest.csv', 'qr-camera-test.csv')),
+  download('\ufeff' + results.toCsv(source), 'text/csv;charset=utf-8', t('qr-camera-test.csv')),
 );
 
-// --- Einlesen ---------------------------------------------------------
+// --- Reading ----------------------------------------------------------
 
 const video = $<HTMLVideoElement>('video');
 const overlay = $<HTMLCanvasElement>('overlay');
@@ -180,16 +177,16 @@ const restore = new RestorePanel($('archives'), (read, total, allDone) => {
   progress.hidden = false;
   progress.textContent = `${read} / ${total}`;
   if (!allDone) return;
-  stopCamera(() => t('Alle nötigen Codes sind gelesen, die Kamera ist aus.', 'All codes needed have been read, the camera is off.'));
+  stopCamera(() => t('All codes needed have been read, the camera is off.'));
   $('archives').scrollIntoView({ block: 'center' });
 });
 $('archives-clear').addEventListener('click', () => restore.clear());
-/** Erhöht sich bei jedem Start und Stopp; ältere Schleifen beenden sich dann. */
+/** Goes up with every start and stop; older loops then end themselves. */
 let session = 0;
 
 const COLORS = { ok: '#2ee6a6', foreign: '#5aa9ff', failed: '#ff6b5e' } as const;
 
-/** Zum Anzeigen reicht das, ein ganzer Scan würde auf dem Handy zu viel Speicher belegen. */
+/** Enough for display; a whole scan would take up too much memory on a phone. */
 const OVERLAY_SIDE = 2400;
 
 function drawDetections(imageWidth: number, imageHeight: number, detections: Detection[], background?: CanvasImageSource): void {
@@ -216,10 +213,10 @@ function drawDetections(imageWidth: number, imageHeight: number, detections: Det
     const name = d.code
       ? `V${d.code.version} ${formatMm(d.code.moduleUm)} mm`
       : d.part
-        ? `${d.part.repair ? t('Reparatur', 'Repair') : t('Daten', 'Data')} ${d.part.number}`
+        ? `${d.part.repair ? t('Repair') : t('Data')} ${d.part.number}`
         : d.kind === 'foreign'
-        ? t('anderer QR-Code', 'other QR code')
-        : t('nicht lesbar', 'unreadable');
+          ? t('other QR code')
+          : t('unreadable');
     const px = d.pxPerModule === null ? '' : ` · ${decimal(d.pxPerModule, 1)} px`;
     const x = Math.min(...corners.map((p) => p.x));
     const y = Math.min(...corners.map((p) => p.y));
@@ -253,17 +250,17 @@ async function refreshDevices(selected: string): Promise<void> {
   const cameras = await listCameras();
   deviceSelect.replaceChildren(
     ...(touch.matches
-      ? [new Option(t('Rückkamera', 'Rear camera'), ''), new Option(t('Frontkamera', 'Front camera'), FRONT)]
-      : [new Option(t('Automatisch', 'Automatic'), '')]),
-    ...cameras.map((c, i) => new Option(c.label || `${t('Kamera', 'Camera')} ${i + 1}`, c.deviceId)),
+      ? [new Option(t('Rear camera'), ''), new Option(t('Front camera'), FRONT)]
+      : [new Option(t('Automatic'), '')]),
+    ...cameras.map((c, i) => new Option(c.label || `${t('Camera')} ${i + 1}`, c.deviceId)),
   );
   deviceSelect.value = selected;
   if (deviceSelect.selectedIndex < 0) deviceSelect.value = '';
 }
 
-const toggleLabel = () => (camera.running ? t('Kamera stoppen', 'Stop camera') : t('Kamera starten', 'Start camera'));
+const toggleLabel = () => (camera.running ? t('Stop camera') : t('Start camera'));
 
-function stopCamera(message = () => t('Kamera ist aus.', 'Camera is off.')): void {
+function stopCamera(message = () => t('Camera is off.')): void {
   session++;
   camera.stop();
   stage.hidden = true;
@@ -273,7 +270,7 @@ function stopCamera(message = () => t('Kamera ist aus.', 'Camera is off.')): voi
   showInfo(status, message);
 }
 
-/** Der Bildschirm soll beim Scannen nicht ausgehen. */
+/** The screen should not turn off while scanning. */
 let wakeLock: WakeLockSentinel | null = null;
 async function keepAwake(on: boolean): Promise<void> {
   void wakeLock?.release();
@@ -283,7 +280,7 @@ async function keepAwake(on: boolean): Promise<void> {
   if (camera.running && !wakeLock) wakeLock = lock ?? null;
   else void lock?.release();
 }
-// Beim Wechsel in eine andere App hebt der Browser die Sperre auf.
+// The browser releases the lock when the user switches to another app.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && camera.running) void keepAwake(true);
 });
@@ -312,20 +309,20 @@ zoom.addEventListener('input', () => void camera.apply({ zoom: zoom.valueAsNumbe
 async function startCamera(): Promise<void> {
   const current = ++session;
   toggle.disabled = true;
-  showInfo(status, () => t('Kamera wird gestartet …', 'Starting camera …'));
+  showInfo(status, () => t('Starting camera …'));
   stage.hidden = false;
   video.hidden = false;
   overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
   try {
     const info = await camera.start(deviceSelect.value, Number(resolutionSelect.value), () =>
-      stopCamera(() => t('Die Verbindung zur Kamera ist abgebrochen.', 'The connection to the camera was lost.')),
+      stopCamera(() => t('The connection to the camera was lost.')),
     );
     if (current !== session) return;
     source = `${info.label} ${info.width}x${info.height}`;
     $('toggle-label').textContent = toggleLabel();
     showControls(info);
     void keepAwake(true);
-    // Am PC zeigt die Auswahl, welche Webcam läuft; am Handy bleibt „Rückkamera“ stehen.
+    // On a PC, the selection shows which webcam is running; on a phone it stays at “Rear camera”.
     void refreshDevices(touch.matches ? deviceSelect.value : info.deviceId);
     void scanLoop(current);
   } catch (e) {
@@ -342,7 +339,7 @@ async function scanLoop(current: number): Promise<void> {
   while (current === session) {
     await new Promise<void>((resolve) => {
       video.requestVideoFrameCallback(() => resolve());
-      // Beim Stoppen kommt kein Bild mehr, die Schleife soll trotzdem enden.
+      // After stopping there are no more frames, but the loop still has to end.
       setTimeout(resolve, 1000);
     });
     if (current !== session) return;
@@ -354,24 +351,24 @@ async function scanLoop(current: number): Promise<void> {
       if (current !== session) return;
       drawDetections(width, height, detections);
       const { ok, failed } = collect(detections);
-      // Mit dem letzten nötigen Code schaltet sich die Kamera ab.
+      // The camera turns itself off with the last code needed.
       if (current !== session) return;
       times.push(ms);
       if (times.length > 10) times.shift();
       const mean = times.reduce((a, b) => a + b, 0) / times.length;
       showInfo(status, () =>
         ok
-          ? t(`Im Bild: ${ok} gelesen${failed ? `, ${failed} noch nicht lesbar` : ''}.`, `In view: ${ok} read${failed ? `, ${failed} not readable yet` : ''}.`)
+          ? t(failed ? 'In view: {ok} read, {failed} not readable yet.' : 'In view: {ok} read.', { ok, failed })
           : failed
-            ? t('Code erkannt, aber noch nicht lesbar. Näher herangehen und ruhig halten.', 'Code found, but not readable yet. Move closer and hold still.')
-            : t('Kein Code im Bild.', 'No code in view.'),
+            ? t('Code found, but not readable yet. Move closer and hold still.')
+            : t('No code in view.'),
       );
       cameraInfo.hidden = false;
-      showInfo(cameraInfo, () => `${width} × ${height}, ${Math.round(mean)} ms ${t('pro Bild', 'per frame')}`);
+      showInfo(cameraInfo, () => t('{width} × {height}, {ms} ms per frame', { width, height, ms: Math.round(mean) }));
     } catch (e) {
       if (current !== session) return;
       stopCamera();
-      showError(status, () => `${t('Erkennung abgebrochen', 'Recognition stopped')}: ${e instanceof Error ? e.message : String(e)}`);
+      showError(status, () => `${t('Recognition stopped')}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 }
@@ -388,14 +385,14 @@ interface ScanImage {
   name: string;
 }
 
-/** Ein Foto ergibt ein Bild, ein PDF eines pro Seite. */
+/** A photo yields one image, a PDF one per page. */
 async function* imagesOf(file: File): AsyncGenerator<ScanImage> {
   if (!isPdf(file)) {
     yield { bitmap: await fitBitmap(await createImageBitmap(file)), name: file.name };
     return;
   }
   for await (const { bitmap, number, count } of pdfPages(file)) {
-    yield { bitmap, name: `${file.name} ${t('Seite', 'page')} ${number}/${count}` };
+    yield { bitmap, name: t('{name} page {number}/{count}', { name: file.name, number, count }) };
   }
 }
 
@@ -410,9 +407,7 @@ onDrop($('scan-drop'), (files) => void scanFiles(files));
 
 async function scanFiles(files: File[]): Promise<void> {
   if (!files.length) return;
-  stopCamera(() =>
-    t(`Werte ${files.length} ${files.length === 1 ? 'Datei' : 'Dateien'} aus …`, `Reading ${files.length} ${files.length === 1 ? 'file' : 'files'} …`),
-  );
+  stopCamera(() => t('Reading {name} …', { name: plural(files.length, 'file', 'files') }));
   const current = session;
   let total = 0;
   let images = 0;
@@ -422,7 +417,7 @@ async function scanFiles(files: File[]): Promise<void> {
       for await (const { bitmap, name } of imagesOf(file)) {
         try {
           if (current !== session) return;
-          showInfo(status, () => t(`Werte ${name} aus …`, `Reading ${name} …`));
+          showInfo(status, () => t('Reading {name} …', { name }));
           const { width, height } = bitmap;
           const { detections } = await decoder.decode(await createImageBitmap(bitmap), thorough.checked);
           if (current !== session) return;
@@ -441,12 +436,8 @@ async function scanFiles(files: File[]): Promise<void> {
     }
     if (current !== session) return;
   }
-  const message = () =>
-    t(
-      `${total} ${total === 1 ? 'Code' : 'Codes'} in ${images} ${images === 1 ? 'Bild' : 'Bildern'} gelesen.`,
-      `${total} ${total === 1 ? 'code' : 'codes'} read in ${images} ${images === 1 ? 'image' : 'images'}.`,
-    );
-  if (broken.length) showError(status, () => `${message()} ${t('Nicht oder nicht vollständig auswertbar', 'Not or not completely readable')}: ${broken.join(', ')}.`);
+  const message = () => t('{codes} read in {images}.', { codes: plural(total, 'code', 'codes'), images: plural(images, 'image', 'images') });
+  if (broken.length) showError(status, () => `${message()} ${t('Not or not completely readable')}: ${broken.join(', ')}.`);
   else showInfo(status, message);
 }
 
@@ -472,20 +463,20 @@ initSave(decoder);
 
 // --- Navigation ------------------------------------------------------------
 
-// Neben die Fläche gezogene Dateien soll der Browser nicht öffnen.
+// The browser should not open files dropped outside the drop zone.
 for (const type of ['dragover', 'drop'] as const) window.addEventListener(type, (e) => e.preventDefault());
 
-const VIEWS = ['uebersicht', 'erstellen', 'wiederherstellen', 'einstellungen'];
+const VIEWS = ['overview', 'create', 'restore', 'settings'];
 function showView(): void {
   const wanted = location.hash.slice(1);
-  const view = VIEWS.includes(wanted) ? wanted : 'uebersicht';
+  const view = VIEWS.includes(wanted) ? wanted : 'overview';
   for (const name of VIEWS) $(`view-${name}`).hidden = name !== view;
   for (const link of document.querySelectorAll('.sidebar a:not(.brand)')) {
     if (link.getAttribute('href') === `#${view}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  // Auch während der Frage nach der Erlaubnis, sonst liefe die Kamera unbemerkt an.
-  if (view !== 'wiederherstellen' && (camera.running || toggle.disabled)) stopCamera();
+  // Also while the permission prompt is open, otherwise the camera would start unnoticed.
+  if (view !== 'restore' && (camera.running || toggle.disabled)) stopCamera();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', showView);

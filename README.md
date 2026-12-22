@@ -81,10 +81,10 @@ does not. So far it has been tested in Chromium; Firefox and Safari are untested
 Phone browsers only allow camera access over HTTPS or on `localhost`. The phone processes files
 and images itself; they are not sent over the network.
 
-**Over Wi-Fi:** Run `npm run handy` on the PC (“Handy” is German for mobile phone) and open the
-address shown next to “Network” on the phone. The browser will warn about the self-signed
-certificate. While the command is running, any device on the Wi-Fi network can open the app, but
-cannot see files on the PC. Stop it with Ctrl+C.
+**Over Wi-Fi:** Run `npm run phone` on the PC and open the address shown next to “Network” on
+the phone. The browser will warn about the self-signed certificate. While the command is running,
+any device on the Wi-Fi network can open the app, but cannot see files on the PC. Stop it with
+Ctrl+C.
 
 **Android over USB:** Enable USB debugging on the phone, then, without a certificate warning:
 
@@ -136,8 +136,8 @@ There are three ways to get the file back:
 
 1. **One command:** The cover sheet contains a ready-made line for `zbarimg`, `base32` and
    `gunzip`. It is enough if all data codes are readable.
-2. **A small script:** [`tools/wiederherstellen.py`](tools/wiederherstellen.py) needs only Python
-   and also recalculates missing codes. The text of the codes can come from `zbarimg`, for example.
+2. **A small script:** [`tools/restore.py`](tools/restore.py) needs only Python and also
+   recalculates missing codes. The text of the codes can come from `zbarimg`, for example.
 3. **A new program:** The cover sheet describes the format completely, with test values to check
    your own implementation.
 
@@ -157,19 +157,23 @@ restrictions apply only to the code of QR-archive, not to the format.
 | `npm test` | Tests; some need `pdftoppm` and `pdftotext` (Poppler) or `python3` |
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Production build on port 4173 |
-| `npm run handy` | Build and serve over HTTPS on the local network |
+| `npm run phone` | Build and serve over HTTPS on the local network |
 
 Built with TypeScript and Vite, without a UI framework. QR codes are read and written by
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm); PDFs are created with
 [pdf-lib](https://github.com/Hopding/pdf-lib) and read with
-[PDF.js](https://github.com/mozilla/pdf.js). Code comments are in German.
+[PDF.js](https://github.com/mozilla/pdf.js).
 
 | File | Contents |
 |---|---|
 | [`src/archive.ts`](src/archive.ts) | Archive format, repair codes, restoring |
-| [`src/cover.ts`](src/cover.ts) | Cover sheet and authoritative format description |
+| [`src/locales/cover-en.ts`](src/locales/cover-en.ts) | Cover sheet with the authoritative format description |
 | [`src/archive-pdf.ts`](src/archive-pdf.ts) | Page layout |
 | [`src/decode.ts`](src/decode.ts) | Finding and reading codes in images |
+| [`src/locales/`](src/locales) | German translation of the interface, cover sheet in both languages |
+
+English is the source language: the code calls `t('English text')`, and `src/locales/de.ts` maps each
+text to its German translation. The type check and the tests report missing entries.
 
 ### Next steps
 

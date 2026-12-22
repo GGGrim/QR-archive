@@ -2,7 +2,7 @@ import { writeBarcode } from 'zxing-wasm/writer';
 import { encodePayload, type TestCode } from './payload';
 import { modulesPerSide, type EcLevel } from './qr-spec';
 
-/** QR-Matrix ohne weißen Rand; 1 = schwarz. */
+/** QR matrix without the quiet zone; 1 = black. */
 export interface Matrix {
   size: number;
   data: Uint8Array;
@@ -11,14 +11,14 @@ export interface Matrix {
 async function encode(content: string | Uint8Array, version: number, ec: EcLevel): Promise<Matrix> {
   const result = await writeBarcode(content, {
     format: 'QRCode',
-    // eci=-1: keine Zeichensatz-Markierung, sonst gehen 2 Bytes Kapazität verloren.
+    // eci=-1: no character set marker, it would cost 2 bytes of capacity.
     options: `eci=-1,version=${version},ecLevel=${ec}`,
     scale: 1,
     addQuietZones: false,
   });
   const size = modulesPerSide(version);
   if (result.error || result.symbol?.width !== size) {
-    throw new Error(`QR-Code V${version}-${ec} nicht erzeugt: ${result.error || 'falsche Größe'}`);
+    throw new Error(`QR code V${version}-${ec} was not created: ${result.error || 'wrong size'}`);
   }
   return { size, data: Uint8Array.from(result.symbol.data, (v) => (v < 128 ? 1 : 0)) };
 }
@@ -31,7 +31,7 @@ export function encodeText(text: string, version: number, ec: EcLevel): Promise<
   return encode(text, version, ec);
 }
 
-/** 1 Bit pro Modul, Zeilen auf ganze Bytes aufgefüllt. */
+/** 1 bit per module, rows padded to whole bytes. */
 export function packBits(m: Matrix): Uint8Array {
   const stride = Math.ceil(m.size / 8);
   const out = new Uint8Array(stride * m.size);

@@ -9,7 +9,7 @@ export interface DecodeRequest {
 }
 export type DecodeResponse = { id: number; ms: number } & ({ detections: Detection[] } | { error: string });
 
-// Ohne diese Zeile lädt zxing-wasm die Datei von einem CDN.
+// Without this line, zxing-wasm loads the file from a CDN.
 prepareZXingModule({ overrides: { locateFile: () => wasmUrl } });
 
 const canvas = new OffscreenCanvas(1, 1);

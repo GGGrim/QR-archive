@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "handy": "npm run build && vite preview --mode handy --host",
+    "phone": "npm run build && vite preview --mode phone --host",
     "test": "vitest run"
   },
   "dependencies": {

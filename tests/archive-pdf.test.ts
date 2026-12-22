@@ -17,10 +17,10 @@ const font = (name: string) => new Uint8Array(readFileSync(`src/fonts/IBMPlexMon
 const fonts = { regular: font('Regular'), bold: font('Bold') };
 const hasPoppler = spawnSync('pdftoppm', ['-v']).status === 0;
 const DPI = 150;
-/** Lochrand nach ISO 838 (bis 15 mm) plus 2 mm für ungenaues Lochen. */
+/** Punching margin as in ISO 838 (up to 15 mm) plus 2 mm for imprecise punching. */
 const FREE = 17;
 
-/** Lässt sich nicht komprimieren, füllt also wirklich alle Codes. */
+/** Cannot be compressed, so it really fills all codes. */
 function noise(n: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(n);
   for (let i = 0, x = 7; i < n; i++) {
@@ -47,14 +47,14 @@ const PAPERS = Object.keys(PAPER) as PaperName[];
 const VERSIONS = [10, 15, 20, 25, 30, 35, 40];
 const TYPES = VERSIONS.flatMap((version) => EC_LEVELS.map((ec) => ({ version, ec })));
 
-describe('QR-Einstellungen', () => {
-  it('lässt das freigegebene Standardlayout unverändert', () => {
+describe('QR settings', () => {
+  it('keeps the approved default layout unchanged', () => {
     expect(grid('A4', 20, 400)).toMatchObject({ cols: 4, rows: 5, stepY: expect.closeTo(46), labelY: expect.closeTo(42.4) });
     expect(grid('A3', 20, 400)).toMatchObject({ cols: 6, rows: 7, stepY: expect.closeTo(48), labelY: expect.closeTo(42.4) });
     expect(pageCapacity('A4', { version: 20, ec: 'M' }, 400, 15)).toMatchObject({ codes: 20, perCode: 575, data: 10_000 });
   });
 
-  it('hält in jeder Kombination Rand und Abstand ein', () => {
+  it('keeps margins and spacing in every combination', () => {
     for (const paper of PAPERS) {
       for (const version of VERSIONS) {
         for (const moduleUm of [300, 400, 500, 600, 800]) {
@@ -65,7 +65,7 @@ describe('QR-Einstellungen', () => {
           expect(g.cols * g.rows, name).toBeGreaterThan(0);
           expect((g.cols - 1) * g.stepX + g.side, name).toBeLessThanOrEqual(width - 40 + 1e-9);
           if (g.cols > 1) expect(g.stepX - g.side, name).toBeGreaterThanOrEqual(quiet - 1e-9);
-          // Schrift ist über der Grundlinie knapp 2 mm hoch, darunter rund 0,5 mm.
+          // Text is just under 2 mm high above the baseline and about 0.5 mm below it.
           expect(g.labelY - g.side - 2, name).toBeGreaterThanOrEqual(1.6 - 1e-9);
           if (g.rows > 1) expect(g.stepY - g.labelY, name).toBeGreaterThanOrEqual(quiet - 1e-9);
           expect(top + 43.6 + (g.rows - 1) * g.stepY + g.labelY, name).toBeLessThanOrEqual(height - footer - 4);
@@ -74,7 +74,7 @@ describe('QR-Einstellungen', () => {
     }
   });
 
-  it.each(TYPES)('erzeugt und liest volle Codes: V$version-$ec', async (qr) => {
+  it.each(TYPES)('creates and reads full codes: V$version-$ec', async (qr) => {
     const data = noise(blockSize(qr) * 2);
     const { codes } = await createArchive({ name: 'x', mtime: 0, data }, 15, qr);
     const m = await encodeText(codes[0]!, qr.version, qr.ec);
@@ -93,11 +93,11 @@ describe('QR-Einstellungen', () => {
   });
 });
 
-describe.skipIf(!hasPoppler)('Archivseiten', () => {
+describe.skipIf(!hasPoppler)('archive pages', () => {
   const cases = PAPERS.flatMap((p) => (['de', 'en'] as const).map((l) => [p, l] as const));
   const qrOf = (l: Language): QrType | undefined => (l === 'en' ? { version: 30, ec: 'Q' } : undefined);
 
-  it.each(cases)('%s %s: der Lochrand ist auf jeder Seite leer', async (paper, language) => {
+  it.each(cases)('%s %s: the punching margin is empty on every page', async (paper, language) => {
     await withPdf(paper, language, (path, dir) => {
       execFileSync('pdftoppm', ['-r', String(DPI), '-gray', path, join(dir, 'p')]);
       const files = readdirSync(dir).filter((f) => f.endsWith('.pgm'));
@@ -117,17 +117,17 @@ describe.skipIf(!hasPoppler)('Archivseiten', () => {
         }
         expect(ink, file).toBe(0);
       }
-      // Auf Englisch zugleich mit anderen QR-Einstellungen.
+      // English also covers different QR settings.
     }, qrOf(language), language === 'en' ? 500 : undefined);
   });
 
-  it.each([[10, 300], [10, 400], [15, 300]])('liest eine volle A3-Seite mit vielen kleinen Codes: V%i, %i µm', async (version, moduleUm) => {
+  it.each([[10, 300], [10, 400], [15, 300]])('reads a full A3 page with many small codes: V%i, %i µm', async (version, moduleUm) => {
     const qr: QrType = { version, ec: 'L' };
     const { codes } = pageCapacity('A3', qr, moduleUm, 15);
     const data = noise(blockSize(qr) * codes);
     const archive = await createArchive({ name: 'x', mtime: 0, data }, 15, qr);
     const pdf = await createArchivePdf(archive, { paper: 'A3', language: 'de', moduleUm, cover: false, date: new Date(), onlyPage: 1 }, fonts);
-    // Wie in der App: A3 mit rund 430 dpi.
+    // As in the app: A3 at about 430 dpi.
     const raw = execFileSync('pdftoppm', ['-r', '430', '-gray', '-'], { input: pdf, maxBuffer: 1e9 });
     const head = /^P5\s(\d+)\s(\d+)\s255\s/.exec(raw.subarray(0, 40).toString('latin1'))!;
     const [width, height] = [Number(head[1]), Number(head[2])];
@@ -139,7 +139,7 @@ describe.skipIf(!hasPoppler)('Archivseiten', () => {
     expect(numbers.length).toBe(codes);
   });
 
-  it('ist auf Englisch vollständig übersetzt', async () => {
+  it('contains no German in the English version', async () => {
     await withPdf('A4', 'en', (path) => {
       const text = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
       expect(text).toMatch(/1 of 3/);

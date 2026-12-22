@@ -1,10 +1,10 @@
-/** gzip (RFC 1952) mit Dateiname, Änderungsdatum und Prüfsumme im Kopf. */
+/** gzip (RFC 1952) with file name, modification time and checksum in the header. */
 import { t } from './i18n';
 import { crc32 } from './payload';
 
 export interface FileInfo {
   name: string;
-  /** Sekunden seit 1970, 0 = unbekannt. */
+  /** Seconds since 1970, 0 = unknown. */
   mtime: number;
   sha256: string;
 }
@@ -18,7 +18,7 @@ async function pipe(data: Uint8Array<ArrayBuffer>, stream: CompressionStream | D
   return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
 }
 
-/** DEFLATE ohne Kompression, für Dateien, die sich nicht verkleinern lassen. */
+/** DEFLATE without compression, for files that cannot be made smaller. */
 function stored(data: Uint8Array): Uint8Array {
   const MAX = 0xffff;
   const blocks = Math.max(1, Math.ceil(data.length / MAX));
@@ -36,13 +36,13 @@ export async function gzip(data: Uint8Array<ArrayBuffer>, info: FileInfo): Promi
   const deflated = await pipe(data, new CompressionStream('deflate-raw'));
   const plain = stored(data);
   const body = deflated.length < plain.length ? deflated : plain;
-  // Wie GNU gzip: Name als UTF-8. Der Kommentar wird beim Entpacken ignoriert.
+  // Like GNU gzip: name as UTF-8. The comment is ignored when decompressing.
   const text = new TextEncoder().encode(`${info.name.replaceAll('\0', '')}\0SHA256=${info.sha256}\0`);
   const out = new Uint8Array(10 + text.length + body.length + 8);
   const view = new DataView(out.buffer);
   out.set([0x1f, 0x8b, 8, FLAG_NAME | FLAG_COMMENT]);
   view.setUint32(4, info.mtime, true);
-  out[9] = 255; // Betriebssystem unbekannt
+  out[9] = 255; // operating system unknown
   out.set(text, 10);
   out.set(body, 10 + text.length);
   view.setUint32(out.length - 8, crc32(data), true);
@@ -51,14 +51,14 @@ export async function gzip(data: Uint8Array<ArrayBuffer>, info: FileInfo): Promi
 }
 
 export async function gunzip(data: Uint8Array<ArrayBuffer>): Promise<FileInfo & { data: Uint8Array<ArrayBuffer> }> {
-  if (data.length < 18 || data[0] !== 0x1f || data[1] !== 0x8b) throw new Error(t('Die Daten sind kein gzip.', 'The data is not gzip.'));
+  if (data.length < 18 || data[0] !== 0x1f || data[1] !== 0x8b) throw new Error(t('The data is not gzip.'));
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const flags = data[3]!;
   let at = 10;
   if (flags & FLAG_EXTRA) at += 2 + view.getUint16(at, true);
   const text = () => {
     const end = data.indexOf(0, at);
-    if (end < 0) throw new Error(t('Der gzip-Kopf ist beschädigt.', 'The gzip header is damaged.'));
+    if (end < 0) throw new Error(t('The gzip header is damaged.'));
     const s = new TextDecoder().decode(data.subarray(at, end));
     at = end + 1;
     return s;

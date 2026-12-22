@@ -9,12 +9,12 @@ export interface Point {
 }
 
 export interface Detection {
-  /** ok: Archiv- oder Testcode gelesen; foreign: anderer QR-Code; failed: gefunden, aber nicht lesbar. */
+  /** ok: archive or test code read; foreign: other QR code; failed: found, but not readable. */
   kind: 'ok' | 'foreign' | 'failed';
   code: TestCode | null;
   part: Part | null;
   corners: Point[];
-  /** Kamerapixel pro Modul; null, wenn die QR-Version unbekannt ist. */
+  /** Camera pixels per module; null if the QR version is unknown. */
   pxPerModule: number | null;
 }
 
@@ -34,18 +34,18 @@ function crop(image: ImageData, x: number, y: number, width: number, height: num
   return { data, width, height, colorSpace: image.colorSpace } as ImageData;
 }
 
-/** Ab so vielen Codes in einem Bild ordnet ZXing die Eckmarken teils falsch zu und übersieht Codes. */
+/** From this many codes in an image, ZXing mismatches some finder patterns and misses codes. */
 const CROWDED = 30;
-/** Größer als ein 4K-Kamerabild: Scan, Foto oder PDF-Seite, da darf das Lesen länger dauern. */
+/** Larger than a 4K camera frame: a scan, photo or PDF page, where reading may take longer. */
 const LARGE = 10_000_000;
 
-/** Liest das Bild in Kacheln und ergänzt, was in found noch fehlt. */
+/** Reads the image in tiles and adds what is still missing in found. */
 async function addFromTiles(image: ImageData, found: Detection[], tile: number, step: number): Promise<void> {
   for (let y = 0; y === 0 || y + tile - step < image.height; y += step) {
     for (let x = 0; x === 0 || x + tile - step < image.width; x += step) {
       const part = crop(image, x, y, Math.min(tile, image.width - x), Math.min(tile, image.height - y));
       for (const d of await detectOnce(part, true)) {
-        // Am Kachelrand angeschnittene Codes liest die Nachbarkachel, sie sind kein Fehler.
+        // The neighbouring tile reads codes cut off at the edge, so they are not an error.
         if (d.kind === 'failed') continue;
         const moved = { ...d, corners: d.corners.map((p) => ({ x: p.x + x, y: p.y + y })) };
         if (!covers(found, moved)) found.push(moved);
@@ -54,13 +54,13 @@ async function addFromTiles(image: ImageData, found: Detection[], tile: number, 
   }
 }
 
-/** Liegt an dieser Stelle schon ein gelesener Code? */
+/** Has a code already been read at this position? */
 function covers(found: Detection[], d: Detection): boolean {
   const c = centerOf(d);
   return found.some((o) => Math.hypot(centerOf(o).x - c.x, centerOf(o).y - c.y) < sideOf(o) / 2);
 }
 
-/** Liest Codes; volle Seiten zusätzlich in Kacheln, die sich um mehr als eine Codebreite überlappen. */
+/** Reads codes; full pages also in tiles that overlap by more than the width of a code. */
 export async function detect(image: ImageData, thorough: boolean): Promise<Detection[]> {
   const all = await detectOnce(image, thorough);
   if (!thorough) return all;
@@ -73,7 +73,7 @@ export async function detect(image: ImageData, thorough: boolean): Promise<Detec
   if (found.length) {
     const sides = found.map(sideOf).sort((a, b) => a - b);
     const side = sides[sides.length >> 1]!;
-    // So viele Codes dieser Größe hätten auf dem Bild Platz.
+    // This many codes of this size would fit into the image.
     const room = pixels / (side * 1.3) ** 2;
     if (all.length >= CROWDED || (pixels > LARGE && room > 1.5 * CROWDED)) {
       await addFromTiles(image, found, Math.ceil(side * 5), Math.ceil(side * 3.5));

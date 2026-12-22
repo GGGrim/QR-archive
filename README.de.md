@@ -82,7 +82,7 @@ nicht. Getestet ist sie bisher in Chromium, Firefox und Safari sind noch ungepr�
 Handybrowser geben die Kamera nur über HTTPS oder `localhost` frei. Das Handy verarbeitet
 Dateien und Bilder selbst, sie gehen nicht über das Netz.
 
-**Im WLAN:** Am PC `npm run handy` starten und am Handy die Adresse öffnen, die hinter
+**Im WLAN:** Am PC `npm run phone` starten und am Handy die Adresse öffnen, die hinter
 „Network“ steht. Der Browser warnt vor dem selbst erstellten Zertifikat. Solange der Befehl
 läuft, kann jedes Gerät im WLAN die App öffnen, aber keine Dateien vom PC sehen. Beenden mit
 Strg+C.
@@ -136,8 +136,8 @@ Dafür gibt es drei Wege:
 
 1. **Ein Befehl:** Auf dem Deckblatt steht eine fertige Zeile für `zbarimg`, `base32` und
    `gunzip`. Sie genügt, wenn alle Datencodes lesbar sind.
-2. **Ein kleines Skript:** [`tools/wiederherstellen.py`](tools/wiederherstellen.py) braucht nur
-   Python und berechnet auch fehlende Codes. Die Texte aus den Codes liefert zum Beispiel `zbarimg`.
+2. **Ein kleines Skript:** [`tools/restore.py`](tools/restore.py) braucht nur Python
+   und berechnet auch fehlende Codes. Die Texte aus den Codes liefert zum Beispiel `zbarimg`.
 3. **Ein neues Programm:** Das Deckblatt beschreibt das Format vollständig, mit Prüfwerten
    zum Nachrechnen.
 
@@ -157,7 +157,7 @@ der Lizenz gelten nur für den Code von QR-archive, nicht für das Format.
 | `npm test` | Tests; manche brauchen `pdftoppm` und `pdftotext` (Poppler) oder `python3` |
 | `npm run build` | Typprüfung und fertige App in `dist/` |
 | `npm run preview` | fertige App auf Port 4173 |
-| `npm run handy` | bauen und per HTTPS im WLAN bereitstellen |
+| `npm run phone` | bauen und per HTTPS im WLAN bereitstellen |
 
 Gebaut mit TypeScript und Vite, ohne UI-Framework. QR-Codes liest und schreibt
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), PDFs erzeugt
@@ -167,9 +167,13 @@ Gebaut mit TypeScript und Vite, ohne UI-Framework. QR-Codes liest und schreibt
 | Datei | Inhalt |
 |---|---|
 | [`src/archive.ts`](src/archive.ts) | Archivformat, Reparaturcodes, Wiederherstellung |
-| [`src/cover.ts`](src/cover.ts) | Deckblatt und maßgebliche Formatbeschreibung |
+| [`src/locales/cover-en.ts`](src/locales/cover-en.ts) | Deckblatt mit der maßgeblichen Formatbeschreibung |
 | [`src/archive-pdf.ts`](src/archive-pdf.ts) | Seitenlayout |
 | [`src/decode.ts`](src/decode.ts) | Erkennung der Codes in Bildern |
+| [`src/locales/`](src/locales) | Deutsche Übersetzung der Oberfläche, Deckblatt in beiden Sprachen |
+
+Quellsprache ist Englisch: Der Code ruft `t('English text')` auf, `src/locales/de.ts` ordnet jedem
+Text die deutsche Übersetzung zu. Fehlende Einträge melden Typprüfung und Tests.
 
 ### Nächste Schritte
 

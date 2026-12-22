@@ -1,18 +1,18 @@
 /**
- * Inhalt der Testcodes. Nur für den Prototyp, NICHT das spätere Backup-Format.
+ * Content of the test codes for the measuring tool, NOT the archive format (see archive.ts).
  *
  *  0  4  "QRBT"
- *  4  1  Formatversion (1)
- *  5  1  QR-Version
- *  6  1  Fehlerkorrektur (Index in EC_LEVELS)
- *  7  2  Modulgröße in µm
- *  9  2  Exemplar, ab 0
- * 11  2  Anzahl Exemplare dieser Kombination
- * 13  …  Pseudozufall, füllt den Code bis zur Kapazitätsgrenze
- * -4  4  CRC-32 über alles davor
+ *  4  1  format version (1)
+ *  5  1  QR version
+ *  6  1  error correction (index in EC_LEVELS)
+ *  7  2  module size in µm
+ *  9  2  copy, starting at 0
+ * 11  2  number of copies of this combination
+ * 13  …  pseudorandom data, fills the code to capacity
+ * -4  4  CRC-32 of everything before it
  *
- * Zahlen sind Big Endian. Jeder Code beschreibt sich selbst, daher braucht der
- * Leser die Einstellungen der gedruckten Seite nicht zu kennen.
+ * Numbers are big endian. Every code describes itself, so the reader does not
+ * need to know the settings of the printed page.
  */
 import { EC_LEVELS, byteCapacity, type EcLevel } from './qr-spec';
 
@@ -48,7 +48,7 @@ export function encodePayload(code: TestCode): Uint8Array {
   view.setUint16(9, code.copy);
   view.setUint16(11, code.copies);
   const end = out.length - 4;
-  let x = crc32(out.subarray(0, HEADER)) || 1; // xorshift32 darf nicht bei 0 starten
+  let x = crc32(out.subarray(0, HEADER)) || 1; // xorshift32 must not start at 0
   for (let i = HEADER; i < end; i++) {
     x ^= x << 13;
     x ^= x >>> 17;
@@ -59,7 +59,7 @@ export function encodePayload(code: TestCode): Uint8Array {
   return out;
 }
 
-/** Liefert null, wenn es kein unbeschädigter Testcode ist. */
+/** Returns null unless this is an undamaged test code. */
 export function decodePayload(data: Uint8Array): TestCode | null {
   if (data.length < HEADER + 4 || MAGIC.some((b, i) => data[i] !== b) || data[4] !== FORMAT) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

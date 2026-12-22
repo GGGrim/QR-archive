@@ -2,7 +2,7 @@ import { t } from './i18n';
 import type { Detection } from './decode';
 import type { DecodeRequest, DecodeResponse } from './decode.worker';
 
-/** Spricht mit dem Worker, damit die Erkennung die Oberfläche nicht blockiert. */
+/** Talks to the worker so that recognition does not block the interface. */
 export class Decoder {
   private worker = new Worker(new URL('./decode.worker.ts', import.meta.url), { type: 'module' });
   private nextId = 0;
@@ -16,7 +16,7 @@ export class Decoder {
       else p?.resolve({ detections: data.detections, ms: data.ms });
     };
     this.worker.onerror = (e) => {
-      for (const p of this.pending.values()) p.reject(new Error(e.message || t('Worker konnte nicht starten', 'The worker could not start')));
+      for (const p of this.pending.values()) p.reject(new Error(e.message || t('The worker could not start')));
       this.pending.clear();
     };
   }

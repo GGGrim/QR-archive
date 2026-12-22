@@ -1,6 +1,6 @@
 /**
- * Safari auf iPhone und iPad erlaubt je nach Version nur rund 16,7 Millionen Pixel pro Canvas
- * und lässt größere ohne Fehlermeldung leer. Deshalb einmal ausprobieren.
+ * Depending on the version, Safari on iPhone and iPad allows only about 16.7 million pixels per
+ * canvas and leaves larger ones blank without an error. So try it out once.
  */
 const STEPS = [36_000_000, 16_000_000, 5_000_000];
 let limit = 0;
@@ -21,15 +21,15 @@ function works(pixels: number): boolean {
   }
 }
 
-/** Größte Bildfläche, die dieses Gerät sicher verarbeitet. */
+/** Largest image area that this device handles safely. */
 export function maxPixels(): number {
   return (limit ||= STEPS.find(works) ?? STEPS.at(-1)!);
 }
 
-/** Verkleinert ein zu großes Foto. Das übergebene Bild ist danach verbraucht. */
+/** Scales down a photo that is too large. Consumes the image passed in. */
 export async function fitBitmap(bitmap: ImageBitmap): Promise<ImageBitmap> {
   const pixels = bitmap.width * bitmap.height;
-  // Kleinere Bilder verarbeitet jedes Gerät, dafür braucht es keinen Versuch.
+  // Every device handles smaller images, no need to try.
   if (pixels <= STEPS.at(-1)! || pixels <= maxPixels()) return bitmap;
   const scale = Math.sqrt(maxPixels() / pixels);
   try {

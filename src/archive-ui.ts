@@ -1,7 +1,7 @@
-/** Oberfläche zum Sichern und Wiederherstellen von Dateien. */
+/** Interface for backing up and restoring files. */
 import { Collection, DEFAULT_QR, REPAIR_PERCENT, createArchive, type Archive, type Part, type QrType, type Restored } from './archive';
 import { DEFAULT_MODULE_UM, PAPER, createArchivePdf, pageCapacity, pageCount, type PageOptions, type PaperName } from './archive-pdf';
-import { decimal, language, locale, onLanguage, pick, t, type Language } from './i18n';
+import { decimal, language, locale, onLanguage, percentage, plural, t, translate, type Language } from './i18n';
 import { formatMm } from './pdf';
 import { loadPrintFonts } from './print-font';
 import { EC_LEVELS, modulesPerSide, type EcLevel } from './qr-spec';
@@ -12,7 +12,7 @@ import { pdfPages } from './scan-pdf';
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Meldungen als Funktion, damit sie beim Umschalten der Sprache mitwechseln. */
+/** Messages are functions so that they follow when the language is switched. */
 type Message = () => string;
 const messages = new Map<HTMLElement, Message>();
 onLanguage(() => {
@@ -25,7 +25,7 @@ onLanguage(() => {
 function show(el: HTMLElement, message: Message, error: boolean): void {
   messages.set(el, message);
   const text = message();
-  // Unveränderte Meldungen nicht neu setzen, sonst liest ein Screenreader sie ständig vor.
+  // Do not set unchanged messages again, a screen reader would keep announcing them.
   if (el.textContent !== text) el.textContent = text;
   el.classList.toggle('error', error);
 }
@@ -39,12 +39,11 @@ export function download(data: BlobPart, type: string, name: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
-// --- Sichern ---------------------------------------------------------------
+// --- Backing up ------------------------------------------------------------
 
-const pages = (n: number) => plural(n, t('Seite', 'page'), t('Seiten', 'pages'));
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString(locale())} ${n === 1 ? one : many}`;
+const pages = (n: number) => plural(n, 'page', 'pages');
 
-/** Liest die fertigen Seiten zurück. Ein Archiv darf nie unbemerkt unvollständig sein. */
+/** Reads the finished pages back. An archive must never be incomplete without anyone noticing. */
 class SelfTest {
   private collection: Collection | null = null;
   constructor(
@@ -52,7 +51,7 @@ class SelfTest {
     private archive: Archive,
   ) {}
 
-  /** Verbraucht das Bild. */
+  /** Consumes the image. */
   async read(bitmap: ImageBitmap): Promise<void> {
     const { detections } = await this.decoder.decode(bitmap, true);
     for (const { part } of detections) {
@@ -67,16 +66,11 @@ class SelfTest {
     const lost = this.archive.codes.length - (c ? c.data.size + c.repair.size : 0);
     if (lost || !c) {
       const total = this.archive.codes.length;
-      throw new Error(
-        t(
-          `Selbstprüfung: ${lost} von ${total} Codes waren nicht lesbar. Es wurde nichts gespeichert.`,
-          `Self-test: ${lost} of ${total} codes were not readable. Nothing was saved.`,
-        ),
-      );
-    };
+      throw new Error(t('Self-test: {lost} of {total} codes were not readable. Nothing was saved.', { lost, total }));
+    }
     if ((await c.restore()).sha256 !== this.archive.sha256) {
-      throw new Error(t('Selbstprüfung: Die Datei kam verändert zurück. Es wurde nichts gespeichert.', 'Self-test: the file came back changed. Nothing was saved.'));
-    };
+      throw new Error(t('Self-test: the file came back changed. Nothing was saved.'));
+    }
   }
 }
 
@@ -94,11 +88,11 @@ async function pdfToPngs(pdf: Uint8Array<ArrayBuffer>, lang: Language, test: Sel
         bitmap.close();
       }
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error(t(`Seite ${number} ließ sich nicht als PNG speichern.`, `Page ${number} could not be saved as PNG.`));
+      if (!blob) throw new Error(t('Page {number} could not be saved as PNG.', { number }));
       await test.read(await createImageBitmap(blob));
       const digits = String(count).length;
       files.push({
-        name: `${pick(lang, 'Seite', 'Page')} ${String(number).padStart(digits, '0')} ${pick(lang, 'von', 'of')} ${count}.png`,
+        name: `${translate(lang, 'Page {number} of {count}', { number: String(number).padStart(digits, '0'), count })}.png`,
         data: setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi),
       });
     }
@@ -109,7 +103,7 @@ async function pdfToPngs(pdf: Uint8Array<ArrayBuffer>, lang: Language, test: Sel
 }
 
 const formatSize = (n: number) =>
-  n < 1000 ? `${n} ${t('Bytes', 'bytes')}` : `${(n < 1e6 ? n / 1e3 : n / 1e6).toLocaleString(locale(), { maximumFractionDigits: n < 1e6 ? 0 : 2 })} ${n < 1e6 ? 'kB' : 'MB'}`;
+  n < 1000 ? `${n} ${t('bytes')}` : `${(n < 1e6 ? n / 1e3 : n / 1e6).toLocaleString(locale(), { maximumFractionDigits: n < 1e6 ? 0 : 2 })} ${n < 1e6 ? 'kB' : 'MB'}`;
 
 function icon(name: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
@@ -120,7 +114,7 @@ function icon(name: string): SVGSVGElement {
   return svg;
 }
 
-/** Merkt sich die Auswahl bis zum nächsten Start. */
+/** Remembers the selection until the next start. */
 export function remember(...ids: string[]): void {
   for (const id of ids) {
     const el = $<HTMLSelectElement | HTMLInputElement>(id);
@@ -135,7 +129,7 @@ export function remember(...ids: string[]): void {
   }
 }
 
-/** Ablegefläche für Dateien. */
+/** Drop zone for files. */
 export function onDrop(zone: HTMLElement, take: (files: File[]) => void): void {
   for (const type of ['dragenter', 'dragover']) zone.addEventListener(type, () => zone.classList.add('over'));
   zone.addEventListener('dragleave', (e) => {
@@ -149,15 +143,15 @@ export function onDrop(zone: HTMLElement, take: (files: File[]) => void): void {
 }
 
 const repairName = (percent: number) =>
-  `${{ 15: t('Mittel', 'Medium'), 30: t('Hoch', 'High'), 50: t('Sehr hoch', 'Very high'), 100: t('Maximal', 'Maximum') }[percent]} (${percent}${t(' ', '')}%)`;
+  `${{ 15: t('Medium'), 30: t('High'), 50: t('Very high'), 100: t('Maximum') }[percent]} (${percentage(percent)})`;
 
-/** So fein, wie die Vorschau angezeigt wird. Nachträgliches Verkleinern macht QR-Codes körnig. */
+/** Exactly as fine as the preview is displayed. Scaling down afterwards makes QR codes grainy. */
 function previewDpi(paper: PaperName): number {
   const height = Math.max(420, window.innerHeight - 370) * window.devicePixelRatio;
   return (height / PAPER[paper].height) * 25.4;
 }
 
-/** Zeigt die echten Seiten, wie sie später gedruckt werden. */
+/** Shows the real pages exactly as they will be printed. */
 class Preview {
   private pages: { archive: Archive; page: number; count: number }[] = [];
   private index = 0;
@@ -166,14 +160,14 @@ class Preview {
   constructor(private options: () => PageOptions) {
     $('prev').addEventListener('click', () => this.go(-1));
     $('next').addEventListener('click', () => this.go(1));
-    // In einer ausgeblendeten Ansicht gezeichnet, kann das Bild leer bleiben.
+    // When drawn in a hidden view, the image can stay blank.
     window.addEventListener('hashchange', () => {
-      if (location.hash === '#erstellen') void this.render();
+      if (location.hash === '#create') void this.render();
     });
     let timer = 0;
     let width = window.innerWidth;
     window.addEventListener('resize', () => {
-      // Am Handy ändert schon die Adressleiste beim Scrollen die Höhe.
+      // On phones, the address bar alone changes the height while scrolling.
       if (window.innerWidth === width) return;
       width = window.innerWidth;
       clearTimeout(timer);
@@ -187,7 +181,7 @@ class Preview {
       const count = pageCount(archive, this.options());
       return Array.from({ length: count }, (_, i) => ({ archive, page: i + 1, count }));
     });
-    // Eine Seite mit Codes sagt mehr als das Deckblatt.
+    // A page with codes says more than the cover sheet.
     this.index = cover && this.pages.length > 1 ? 1 : 0;
     void this.render();
   }
@@ -211,7 +205,7 @@ class Preview {
     $<HTMLButtonElement>('prev').disabled = this.index === 0;
     $<HTMLButtonElement>('next').disabled = this.index === this.pages.length - 1;
     this.canvas.classList.add('stale');
-    const label = () => `${entry.archive.name}, ${t('Seite', 'page')} ${entry.page} ${t('von', 'of')} ${entry.count}`;
+    const label = () => t('{name}, page {page} of {count}', { name: entry.archive.name, page: entry.page, count: entry.count });
     try {
       const pdf = await createArchivePdf(entry.archive, { ...this.options(), onlyPage: entry.page }, await loadPrintFonts());
       if (current !== this.run) return;
@@ -223,20 +217,20 @@ class Preview {
           this.canvas.style.width = `${bitmap.width / window.devicePixelRatio}px`;
           this.canvas.hidden = false;
           this.canvas.classList.remove('stale');
-          this.canvas.setAttribute('aria-label', `${t('Vorschau', 'Preview')}: ${label()}`);
+          this.canvas.setAttribute('aria-label', `${t('Preview')}: ${label()}`);
           showInfo($('preview-name'), label);
         }
         bitmap.close();
       }
     } catch (e) {
-      if (current === this.run) showError($('preview-name'), () => `${t('Keine Vorschau möglich', 'No preview available')}: ${errorText(e)}`);
+      if (current === this.run) showError($('preview-name'), () => `${t('No preview available')}: ${errorText(e)}`);
     }
   }
 }
 
 interface Entry {
   file: File;
-  /** Fertige Archive je Reparaturanteil und Codeart, damit nicht bei jeder Änderung neu gerechnet wird. */
+  /** Finished archives per repair share and code type, to avoid recalculating after every change. */
   cache: Map<string, Archive>;
   error: string;
 }
@@ -244,7 +238,7 @@ interface Entry {
 const QR_VERSIONS = [10, 15, 20, 25, 30, 35, 40];
 const QR_MODULES_UM = [300, 400, 500, 600, 800];
 const EC_PERCENT: Record<EcLevel, number> = { L: 7, M: 15, Q: 25, H: 30 };
-const standard = (text: string, isDefault: boolean) => (isDefault ? `${text} – ${t('Standard', 'default')}` : text);
+const markDefault = (option: string, isDefault: boolean) => (isDefault ? t('{option} – default', { option }) : option);
 
 export function initSave(decoder: Decoder): void {
   const input = $<HTMLInputElement>('save-files');
@@ -268,19 +262,19 @@ export function initSave(decoder: Decoder): void {
   moduleSize.value = String(DEFAULT_MODULE_UM);
   ec.value = DEFAULT_QR.ec;
   function nameQrOptions(): void {
-    for (const o of version.options) o.text = standard(`${o.value} (${modulesPerSide(Number(o.value))} × ${modulesPerSide(Number(o.value))})`, Number(o.value) === DEFAULT_QR.version);
-    for (const o of moduleSize.options) o.text = standard(`${formatMm(Number(o.value))} mm`, Number(o.value) === DEFAULT_MODULE_UM);
-    for (const o of ec.options) o.text = standard(`${o.value} (${EC_PERCENT[o.value as EcLevel]}${t(' ', '')}%)`, o.value === DEFAULT_QR.ec);
+    for (const o of version.options) o.text = markDefault(`${o.value} (${modulesPerSide(Number(o.value))} × ${modulesPerSide(Number(o.value))})`, Number(o.value) === DEFAULT_QR.version);
+    for (const o of moduleSize.options) o.text = markDefault(`${formatMm(Number(o.value))} mm`, Number(o.value) === DEFAULT_MODULE_UM);
+    for (const o of ec.options) o.text = markDefault(`${o.value} (${percentage(EC_PERCENT[o.value as EcLevel])})`, o.value === DEFAULT_QR.ec);
   }
   nameQrOptions();
-  // Folgt der Sprache der Oberfläche, bis jemand etwas anderes wählt.
+  // Follows the language of the interface until someone chooses otherwise.
   archiveLanguage.value = language();
   remember('paper', 'output', 'repair', 'cover', 'archive-language', 'qr-version', 'qr-module', 'qr-ec');
 
   let entries: Entry[] = [];
   let archives: Archive[] = [];
   let busy = false;
-  /** Erhöht sich bei jeder Änderung; ältere Berechnungen verwerfen ihr Ergebnis. */
+  /** Goes up with every change; older calculations discard their result. */
   let run = 0;
   const options = (): PageOptions => ({ paper: paper.value as PaperName, cover: cover.checked, date: new Date(), language: archiveLanguage.value as Language, moduleUm: Number(moduleSize.value) });
   const qr = (): QrType => ({ version: Number(version.value), ec: ec.value as EcLevel });
@@ -288,11 +282,13 @@ export function initSave(decoder: Decoder): void {
   function showCapacity(): void {
     const percent = Number(repair.value);
     const { codes, perCode, data } = pageCapacity(paper.value as PaperName, qr(), Number(moduleSize.value), percent);
-    $('capacity').textContent = `${decimal(data / 1000, 1)} ${t('kB pro Seite', 'kB per page')}`;
-    $('capacity-detail').textContent = t(
-      `${paper.value}: ${plural(codes, 'Code', 'Codes')} zu ${perCode.toLocaleString(locale())} Bytes, abzüglich ${percent} % für Reparaturcodes`,
-      `${paper.value}: ${plural(codes, 'code', 'codes')} of ${perCode.toLocaleString(locale())} bytes, minus ${percent}% for repair codes`,
-    );
+    $('capacity').textContent = `${decimal(data / 1000, 1)} ${t('kB per page')}`;
+    $('capacity-detail').textContent = t('{paper}: {codes} of {bytes} bytes, minus {percent} for repair codes', {
+      paper: paper.value,
+      codes: plural(codes, 'code', 'codes'),
+      bytes: perCode.toLocaleString(locale()),
+      percent: percentage(percent),
+    });
     $('qr-warning').hidden = Number(moduleSize.value) >= DEFAULT_MODULE_UM;
   }
   showCapacity();
@@ -300,7 +296,7 @@ export function initSave(decoder: Decoder): void {
 
   function renderList(): void {
     $('selection').hidden = !entries.length;
-    $('selection-title').textContent = `${t('Ausgewählte Dateien', 'Selected files')} (${entries.length})`;
+    $('selection-title').textContent = `${t('Selected files')} (${entries.length})`;
     list.replaceChildren(
       ...entries.map((entry) => {
         const { file, error } = entry;
@@ -313,7 +309,7 @@ export function initSave(decoder: Decoder): void {
           Object.assign(document.createElement('div'), { className: 'name', textContent: file.name, title: file.name }),
           Object.assign(document.createElement('small'), { className: error ? 'error' : '', textContent: error || formatSize(file.size) }),
         );
-        const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'icon', ariaLabel: t(`${file.name} entfernen`, `Remove ${file.name}`), disabled: busy });
+        const remove = Object.assign(document.createElement('button'), { type: 'button', className: 'icon', ariaLabel: t('Remove {name}', { name: file.name }), disabled: busy });
         remove.append(icon('trash'));
         remove.addEventListener('click', () => {
           entries = entries.filter((e) => e !== entry);
@@ -331,22 +327,20 @@ export function initSave(decoder: Decoder): void {
     const codes = archives.reduce((n, a) => n + a.codes.length, 0);
     const size = archives.reduce((n, a) => n + a.size, 0);
     $('totals').hidden = !archives.length;
-    $('total-files').textContent = plural(archives.length, t('Datei', 'file'), t('Dateien', 'files'));
-    $('total-size').textContent = `${t('Gesamtgröße', 'Total size')}: ${formatSize(size)}`;
+    $('total-files').textContent = plural(archives.length, 'file', 'files');
+    $('total-size').textContent = `${t('Total size')}: ${formatSize(size)}`;
     $('total-pages').textContent = pages(count);
-    $('total-codes').textContent = `${o.paper}, ${plural(codes, t('Code', 'code'), t('Codes', 'codes'))}`;
+    $('total-codes').textContent = `${o.paper}, ${plural(codes, 'code', 'codes')}`;
     const one = archives.length < 2;
-    $('save-label').textContent = t(
-      `${one ? 'Archiv' : `${archives.length} Archive`} als ${output.value.toUpperCase()} erstellen`,
-      `Create ${one ? 'archive' : `${archives.length} archives`} as ${output.value.toUpperCase()}`,
-    );
+    const format = output.value.toUpperCase();
+    $('save-label').textContent = one ? t('Create archive as {format}', { format }) : t('Create {count} archives as {format}', { count: archives.length, format });
     button.disabled = busy || !archives.length;
     if (!status) return;
     const some = archives.length > 0;
     showInfo(info, () =>
       some
-        ? `${pages(count)} · ${o.paper}${one ? '' : ` · ${t('ein Dokument pro Datei', 'one document per file')}`}`
-        : t('Noch keine Datei ausgewählt.', 'No file selected yet.'),
+        ? `${pages(count)} · ${o.paper}${one ? '' : ` · ${t('one document per file')}`}`
+        : t('No file selected yet.'),
     );
   }
 
@@ -357,7 +351,7 @@ export function initSave(decoder: Decoder): void {
     const key = `${percent}/${type.version}/${type.ec}`;
     button.disabled = true;
     renderList();
-    if (entries.length) showInfo(info, () => t('Dateien werden vorbereitet …', 'Preparing files …'));
+    if (entries.length) showInfo(info, () => t('Preparing files …'));
     const ready: Archive[] = [];
     for (const entry of entries) {
       let archive = entry.cache.get(key);
@@ -369,8 +363,8 @@ export function initSave(decoder: Decoder): void {
           archive = await createArchive({ name: file.name, mtime: Math.floor(file.lastModified / 1000), data }, percent, type);
           entry.cache.set(key, archive);
         } catch (e) {
-          // Ordner und inzwischen gelöschte Dateien lassen sich nicht lesen.
-          entry.error = e instanceof DOMException ? t('Nicht lesbar, wird ausgelassen.', 'Not readable, will be skipped.') : errorText(e);
+          // Folders and files deleted in the meantime cannot be read.
+          entry.error = e instanceof DOMException ? t('Not readable, will be skipped.') : errorText(e);
         }
         if (current !== run) return;
       }
@@ -432,32 +426,27 @@ export function initSave(decoder: Decoder): void {
     try {
       const fonts = await loadPrintFonts();
       for (const a of archives) {
-        const pdf = await createArchivePdf(a, o, fonts, (done, total) => showInfo(info, () => `${a.name}: Code ${done} ${t('von', 'of')} ${total} …`));
+        const pdf = await createArchivePdf(a, o, fonts, (done, total) => showInfo(info, () => t('{name}: Code {done} of {total} …', { name: a.name, done, total })));
         const test = new SelfTest(decoder, a);
         if (!png) {
           for await (const { bitmap, number, count } of pdfPages(new Blob([pdf]))) {
-            showInfo(info, () => t(`${a.name}: Prüfe Seite ${number} von ${count} …`, `${a.name}: Checking page ${number} of ${count} …`));
+            showInfo(info, () => t('{name}: Checking page {number} of {count} …', { name: a.name, number, count }));
             await test.read(bitmap);
           }
           await test.finish();
           download(pdf, 'application/pdf', `${a.name}.qr.pdf`);
           continue;
         }
-        const images = await pdfToPngs(pdf, o.language, test, (n, count) =>
-          showInfo(info, () => t(`${a.name}: Bild ${n} von ${count} …`, `${a.name}: Image ${n} of ${count} …`)),
+        const images = await pdfToPngs(pdf, o.language, test, (number, count) =>
+          showInfo(info, () => t('{name}: Image {number} of {count} …', { name: a.name, number, count })),
         );
         await test.finish();
         if (images.length === 1) download(images[0]!.data, 'image/png', `${a.name}.qr.png`);
         else download(zip(images, o.date), 'application/zip', `${a.name}.qr.zip`);
       }
-      showInfo(info, () =>
-        t(
-          'Export fertig, alle Codes zur Probe zurückgelesen. Beim Drucken „Tatsächliche Größe“ oder 100 % wählen.',
-          'Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.',
-        ),
-      );
+      showInfo(info, () => t('Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.'));
     } catch (err) {
-      showError(info, () => `${t('Export fehlgeschlagen', 'Export failed')}: ${errorText(err)}`);
+      showError(info, () => `${t('Export failed')}: ${errorText(err)}`);
     } finally {
       setBusy(false);
     }
@@ -465,9 +454,9 @@ export function initSave(decoder: Decoder): void {
   void prepare();
 }
 
-// --- Wiederherstellen --------------------------------------------------------
+// --- Restoring ---------------------------------------------------------------
 
-/** Dateiname ohne Pfad und Steuerzeichen, der Inhalt des Papiers ist nicht vertrauenswürdig. */
+/** File name without path and control characters; the content of the paper is not trustworthy. */
 export function safeName(name: string, fallback: string): string {
   const clean = name.replace(/^.*[/\\]/, '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '').trim();
   return clean === '' || clean === '.' || clean === '..' ? fallback : clean;
@@ -475,7 +464,7 @@ export function safeName(name: string, fallback: string): string {
 
 export class RestorePanel {
   private items = new Map<string, { collection: Collection; el: HTMLElement; done: boolean }>();
-  /** onProgress erfährt bei jedem neuen Code, wie viele der nötigen Codes da sind. */
+  /** With every new code, onProgress learns how many of the codes needed have been read. */
   constructor(
     private root: HTMLElement,
     private onProgress: (read: number, total: number, allDone: boolean) => void,
@@ -487,12 +476,7 @@ export class RestorePanel {
     this.items.clear();
     const hint = Object.assign(document.createElement('p'), { className: 'hint' });
     this.root.replaceChildren(hint);
-    showInfo(hint, () =>
-      t(
-        'Noch keine Archivcodes gelesen. Sobald Codes erkannt sind, steht hier, was noch fehlt.',
-        'No archive codes read yet. As soon as codes are recognised, this shows what is still missing.',
-      ),
-    );
+    showInfo(hint, () => t('No archive codes read yet. As soon as codes are recognised, this shows what is still missing.'));
   }
 
   add(part: Part): void {
@@ -520,33 +504,25 @@ export class RestorePanel {
     const progress = Object.assign(document.createElement('progress'), {
       max: dataCount,
       value: dataCount - Math.min(dataCount, c.needed),
-      ariaLabel: t('Fortschritt', 'Progress'),
+      ariaLabel: t('Progress'),
     });
     el.replaceChildren(title, progress, state);
     const [data, repair] = [c.data.size, c.repair.size];
-    const read = () =>
-      t(
-        `${data} von ${dataCount} Datencodes und ${repair} von ${repairCount} Reparaturcodes gelesen.`,
-        `${data} of ${dataCount} data codes and ${repair} of ${repairCount} repair codes read.`,
-      );
+    const read = () => t('{data} of {dataCount} data codes and {repair} of {repairCount} repair codes read.', { data, dataCount, repair, repairCount });
     if (c.needed) {
       const missing = c.missing;
       const { needed } = c;
       const rest = missing.length - 12;
-      const list = () => missing.slice(0, 12).join(', ') + (rest > 0 ? t(` und ${rest} weitere`, ` and ${rest} more`) : '');
-      showInfo(state, () =>
-        t(
-          `${read()} Es fehlen noch mindestens ${needed}. Ungelesene Datencodes: ${list()}.`,
-          `${read()} At least ${needed} more needed. Unread data codes: ${list()}.`,
-        ),
-      );
+      const start = missing.slice(0, 12).join(', ');
+      const list = () => (rest > 0 ? t('{list} and {count} more', { list: start, count: rest }) : start);
+      showInfo(state, () => `${read()} ${t('At least {needed} more needed. Unread data codes: {list}.', { needed, list: list() })}`);
       return;
     }
     item.done = true;
-    showInfo(state, () => `${read()} ${t('Datei wird zusammengesetzt …', 'Assembling the file …')}`);
+    showInfo(state, () => `${read()} ${t('Assembling the file …')}`);
     c.restore().then(
       (file) => this.finish(el, state, file, id, c.missing.length),
-      (e) => showError(state, () => `${t('Wiederherstellen fehlgeschlagen', 'Restoring failed')}: ${errorText(e)}`),
+      (e) => showError(state, () => `${t('Restoring failed')}: ${errorText(e)}`),
     );
   }
 
@@ -555,17 +531,12 @@ export class RestorePanel {
     showInfo(
       state,
       () =>
-        `${name}, ${file.data.length.toLocaleString(locale())} ${t('Bytes, vollständig und geprüft.', 'bytes, complete and verified.')}` +
-        (repaired
-          ? t(
-              ` ${plural(repaired, 'fehlender Code wurde', 'fehlende Codes wurden')} berechnet.`,
-              ` ${plural(repaired, 'missing code was', 'missing codes were')} recalculated.`,
-            )
-          : '') +
+        t('{name}, {size} bytes, complete and verified.', { name, size: file.data.length.toLocaleString(locale()) }) +
+        (repaired ? ` ${t('{codes} recalculated.', { codes: plural(repaired, 'missing code was', 'missing codes were') })}` : '') +
         ` SHA-256: ${file.sha256}`,
     );
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'button primary' });
-    showInfo(button, () => t('Datei speichern', 'Save file'));
+    showInfo(button, () => t('Save file'));
     button.addEventListener('click', () => download(file.data, 'application/octet-stream', name));
     el.append(button);
   }

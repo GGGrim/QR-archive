@@ -1,5 +1,5 @@
-// Läuft vor dem ersten Zeichnen, sonst blitzt beim Start kurz das helle Design auf.
-// Eigene Datei, weil die Content-Security-Policy eingebettete Skripte sperrt.
+// Runs before the first paint, otherwise the light theme flashes briefly at startup.
+// A separate file because the Content Security Policy blocks inline scripts.
 (() => {
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const contrast = matchMedia('(prefers-contrast: more)');
@@ -9,7 +9,7 @@
     try {
       saved = localStorage.getItem('setting:theme');
     } catch {
-      // Speicher gesperrt, dann gilt das System
+      // storage is blocked, so follow the system
     }
     const system = (contrast.matches ? 'contrast-' : '') + (dark.matches ? 'dark' : 'light');
     const choice = CHOICES.includes(saved) ? saved : system;

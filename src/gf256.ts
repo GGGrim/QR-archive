@@ -1,9 +1,9 @@
 /**
- * Reparaturcodes: Rechnen in GF(256) mit dem Polynom 0x11D.
+ * Repair codes: arithmetic in GF(256) with the polynomial 0x11D.
  *
- * Die k Datenbytes einer Gruppe sind die Werte eines Polynoms vom Grad < k an den
- * Stellen 0 bis k-1, Reparaturbytes sind weitere Werte desselben Polynoms. Aus
- * beliebigen k Werten lässt sich jeder andere mit der Lagrange-Formel berechnen.
+ * The k data bytes of a group are the values of a polynomial of degree < k at the
+ * positions 0 to k-1; repair bytes are further values of the same polynomial. From
+ * any k values, every other one can be calculated with the Lagrange formula.
  */
 export function multiply(a: number, b: number): number {
   let r = 0;
@@ -24,11 +24,11 @@ for (let i = 0, x = 1; i < 255; i++) {
   x = multiply(x, 2);
 }
 
-/** Wert des Polynoms an der Stelle x, byteweise für ganze Blöcke. */
+/** Value of the polynomial at position x, byte by byte for whole blocks. */
 export function interpolate(points: { x: number; block: Uint8Array }[], x: number): Uint8Array {
   const out = new Uint8Array(points[0]!.block.length);
   for (const p of points) {
-    // Logarithmus von L(x) = Produkt über alle anderen Stellen q: (x - q) / (p - q); minus ist hier XOR.
+    // Logarithm of L(x) = product over all other positions q: (x - q) / (p - q); minus is XOR here.
     let log = 0;
     let zero = false;
     for (const q of points) {

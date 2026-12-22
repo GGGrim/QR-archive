@@ -22,8 +22,8 @@ const hasPoppler = (() => {
   }
 })();
 
-/** Rendert das PDF wie ein Drucker und liest alle Codes zurück. */
-it.skipIf(!hasPoppler)('jeder Code im PDF ist lesbar und hat die richtige Größe', async () => {
+/** Renders the PDF like a printer and reads all codes back. */
+it.skipIf(!hasPoppler)('every code in the PDF is readable and has the correct size', async () => {
   const plan: TestPlan = { versions: [10, 20, 40], modulesUm: [300, 500], ec: 'M', copies: 1 };
   const dpi = 300;
   const dir = mkdtempSync(join(tmpdir(), 'qr-test-'));

@@ -27,8 +27,8 @@ function render(m: Matrix, scale: number): ImageData {
   return { data, width, height: width, colorSpace: 'srgb' } as ImageData;
 }
 
-describe('Kapazität', () => {
-  it('stimmt mit bekannten Werten der Norm überein', () => {
+describe('capacity', () => {
+  it('matches known values from the standard', () => {
     expect(byteCapacity(1, 'L')).toBe(17);
     expect(byteCapacity(10, 'M')).toBe(213);
     expect(byteCapacity(20, 'M')).toBe(666);
@@ -36,7 +36,7 @@ describe('Kapazität', () => {
     expect(byteCapacity(40, 'H')).toBe(1273);
   });
 
-  it('ist für Version 10 bis 40 genau die Grenze des Encoders', async () => {
+  it('is exactly the limit of the encoder for versions 10 to 40', async () => {
     for (let version = 10; version <= 40; version++) {
       for (const ec of EC_LEVELS) {
         const n = byteCapacity(version, ec);
@@ -49,14 +49,14 @@ describe('Kapazität', () => {
   });
 });
 
-describe('Testinhalt', () => {
-  it('berechnet CRC-32 richtig', () => {
+describe('test payload', () => {
+  it('calculates CRC-32 correctly', () => {
     expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
   });
-  it('übersteht Hin- und Rückweg', () => {
+  it('survives a round trip', () => {
     expect(decodePayload(encodePayload(sample))).toEqual(sample);
   });
-  it('erkennt jede Art von Beschädigung', () => {
+  it('detects every kind of damage', () => {
     const data = encodePayload(sample);
     for (const i of [0, 5, 9, 300, data.length - 1]) {
       const broken = data.slice();
@@ -68,9 +68,9 @@ describe('Testinhalt', () => {
   });
 });
 
-describe('QR-Code schreiben und lesen', () => {
+describe('writing and reading QR codes', () => {
   for (const version of [10, 20, 30, 40]) {
-    it(`Version ${version}`, async () => {
+    it(`version ${version}`, async () => {
       const code = { ...sample, version };
       const found = await detect(render(await encodeTestCode(code), 4), true);
       expect(found).toHaveLength(1);
@@ -78,15 +78,15 @@ describe('QR-Code schreiben und lesen', () => {
       expect(found[0]!.pxPerModule).toBeCloseTo(4, 0);
     });
   }
-  it('meldet fremde QR-Codes als fremd', async () => {
-    const r = await writeBarcode('hallo', { format: 'QRCode', scale: 1, addQuietZones: false });
+  it('reports other QR codes as foreign', async () => {
+    const r = await writeBarcode('hello', { format: 'QRCode', scale: 1, addQuietZones: false });
     const matrix = { size: r.symbol.width, data: Uint8Array.from(r.symbol.data, (v) => (v ? 0 : 1)) };
     expect((await detect(render(matrix, 4), true))[0]).toMatchObject({ kind: 'foreign', code: null });
   });
 });
 
-describe('Anordnung', () => {
-  it('bleibt im Druckbereich, ohne Überlappung und ohne Verlust', () => {
+describe('layout', () => {
+  it('stays within the printable area, without overlaps or losses', () => {
     const { pages, tooLarge } = layoutPlan(plan);
     expect(pages.flat()).toHaveLength(18);
     expect(tooLarge).toHaveLength(0);
@@ -105,7 +105,7 @@ describe('Anordnung', () => {
       }
     }
   });
-  it('meldet zu große Codes', () => {
+  it('reports codes that are too large', () => {
     const { pages, tooLarge } = layoutPlan({ ...plan, versions: [40], modulesUm: [1100], copies: 1 });
     expect(pages).toHaveLength(0);
     expect(tooLarge).toHaveLength(1);
@@ -113,8 +113,8 @@ describe('Anordnung', () => {
   });
 });
 
-describe('Ergebnisliste', () => {
-  it('zählt doppelte Codes nur als Treffer und merkt sich das Minimum', () => {
+describe('results', () => {
+  it('counts duplicate codes only as hits and remembers the minimum', () => {
     const results = new Results();
     results.reset(plan);
     expect(results.list()).toHaveLength(9);
@@ -123,6 +123,6 @@ describe('Ergebnisliste', () => {
     const row = results.list().find((r) => r.version === 20 && r.moduleUm === 500)!;
     expect(row).toMatchObject({ hits: 2, minPx: 3, copies: 2 });
     expect(row.read.size).toBe(1);
-    expect(results.toCsv('Cam "x"')).toContain('20;M;0,50;666;');
+    expect(results.toCsv('Cam "x"')).toContain('20;M;0.50;666;');
   });
 });
