@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Sperrt jede Verbindung nach außen, die App muss offline laufen. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:" />
+    <meta name="theme-color" content="#172C3C" />
+    <script src="./theme.js"></script>
+    <link rel="icon" href="./logo.svg" type="image/svg+xml" />
+    <title>QR-Archive</title>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-logo" viewBox="0 0 48 58"><path d="M6 2h26l13 13v38a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z" /><path d="M32 2v13h13" /><rect x="10" y="19" width="11" height="11" rx="1.5" /><rect x="10" y="35" width="11" height="11" rx="1.5" /><rect class="accent" x="26" y="35" width="11" height="11" rx="1.5" /></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></symbol>
+        <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3M21 14v3M14 21v-1M18 21h3v-1" /></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" /></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><path d="M10.3 2.8h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7-2.6-.5v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7z" transform="translate(1.2 .21) scale(.9)" /></symbol>
+        <symbol id="i-files" viewBox="0 0 40 34"><path d="M14 31H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h14l9 9v4M19 2v9h9" /><path d="M20 17h16a2 2 0 0 1 2 2.3l-1.6 11a2 2 0 0 1-2 1.7H18a2 2 0 0 1-2-2.3l1.6-11a2 2 0 0 1 2-1.7z" /></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v6h6" /></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" /></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" /></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3.8 6 3.8 9s-.8 6-3.8 9c-3-3-3.8-6-3.8-9S9 6 12 3z" /></symbol>
+        <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" /></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="4" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="topbar">
+      <a class="brand" href="#uebersicht"><svg><use href="#i-logo" /></svg><span>QR-Archive</span></a>
+      <label title="Sprache / Language"><svg><use href="#i-globe" /></svg><select id="language" aria-label="Sprache / Language"></select></label>
+      <label title="Farbschema" data-en-title="Colour scheme"><svg><use href="#i-theme" /></svg><select id="theme" aria-label="Farbschema" data-en-label="Colour scheme"><option value="system" data-en="Automatic">Automatisch</option><option value="light" data-en="Light">Hell</option><option value="dark" data-en="Dark">Dunkel</option><option value="contrast-light" data-en="Contrast light">Kontrast hell</option><option value="contrast-dark" data-en="Contrast dark">Kontrast dunkel</option></select></label>
+    </div>
+
+    <nav class="sidebar" aria-label="Hauptnavigation" data-en-label="Main navigation">
+      <a class="brand" href="#uebersicht"><svg><use href="#i-logo" /></svg><span class="long">QR-Archive</span></a>
+      <a href="#uebersicht"><svg><use href="#i-home" /></svg><span class="long" data-en="Overview">Übersicht</span><span class="short" data-en="Overview">Übersicht</span></a>
+      <a href="#erstellen"><svg><use href="#i-qr" /></svg><span class="long" data-en="Create archive">Archiv erstellen</span><span class="short" data-en="Create">Erstellen</span></a>
+      <a href="#wiederherstellen"><svg><use href="#i-scan" /></svg><span class="long" data-en="Restore archive">Archiv wiederherstellen</span><span class="short" data-en="Restore">Wiederherstellen</span></a>
+      <hr />
+      <a href="#einstellungen"><svg><use href="#i-gear" /></svg><span class="long" data-en="Settings">Einstellungen</span><span class="short" data-en="Settings">Einstellungen</span></a>
+    </nav>
+
+    <main class="view" id="view-uebersicht" hidden>
+      <header><h1 data-en="Overview">Übersicht</h1><p data-en="Back up files on paper and read them back in, completely offline.">Dateien auf Papier sichern und wieder einlesen, vollständig offline.</p></header>
+      <div class="content">
+        <p id="insecure" class="card error" hidden data-en="This address is not secure (no HTTPS). Checksums and the camera do not work this way, so nothing can be saved or restored.">Diese Adresse ist nicht sicher (kein HTTPS). Prüfsummen und Kamera funktionieren so nicht, Sichern und Wiederherstellen also auch nicht.</p>
+        <div class="columns even">
+          <a class="card action" href="#erstellen">
+            <svg><use href="#i-qr" /></svg><h2 data-en="Create archive">Archiv erstellen</h2>
+            <p data-en="Turn files into pages of QR codes, as PDF or PNG for printing.">Dateien in Seiten mit QR-Codes umwandeln, als PDF oder PNG zum Ausdrucken.</p>
+          </a>
+          <a class="card action" href="#wiederherstellen">
+            <svg><use href="#i-scan" /></svg><h2 data-en="Restore archive">Archiv wiederherstellen</h2>
+            <p data-en="Read codes from a camera, photo, scan or PDF and save the file.">Codes per Kamera, Foto, Scan oder PDF einlesen und die Datei speichern.</p>
+          </a>
+        </div>
+        <section class="card prose">
+          <h2 data-en="Good to know">Gut zu wissen</h2>
+          <ul>
+            <li data-en="With the default settings, an A4 page holds about 10 kB and an A3 page about 21 kB. Text is compressed first and takes up less space.">Mit den Standardeinstellungen fasst eine A4-Seite rund 10 kB, eine A3-Seite rund 21 kB. Text wird vorher komprimiert und braucht weniger Platz.</li>
+            <li data-en="Codes can be read in any order. A few unreadable codes are recalculated from the repair codes.">Die Reihenfolge der Codes ist beim Einlesen egal. Einzelne unlesbare Codes werden aus den Reparaturcodes berechnet.</li>
+            <li data-en="The cover sheet explains how to restore the file even without this program.">Das Deckblatt erklärt, wie sich die Datei auch ohne dieses Programm wiederherstellen lässt.</li>
+            <li data-en="The margins leave room for punching holes, even when printed double-sided.">Die Ränder lassen Platz zum Lochen, auch bei doppelseitigem Druck.</li>
+            <li data-en="The pages are not encrypted. Anyone who has them can read the file.">Die Seiten sind nicht verschlüsselt. Wer sie hat, kann die Datei lesen.</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <main class="view" id="view-erstellen" hidden>
+      <header><h1 data-en="Create a new archive">Neues Archiv erstellen</h1><p data-en="Turn files into a printable QR archive.">Dateien in ein druckbares QR-Archiv umwandeln.</p></header>
+      <form class="content" id="save-form">
+        <div class="columns">
+          <div class="stack">
+            <section class="card">
+              <div class="dropzone" id="save-drop">
+                <svg><use href="#i-files" /></svg>
+                <strong class="mouse" data-en="Drop files here">Dateien hier ablegen</strong><span class="mouse" data-en="or">oder</span>
+                <label class="button outline"><span data-en="Choose files">Dateien auswählen</span><input id="save-files" type="file" multiple /></label>
+              </div>
+            </section>
+            <section class="card list" id="selection" hidden>
+              <h2 id="selection-title"></h2>
+              <ul id="selection-list"></ul>
+            </section>
+            <section class="card">
+              <h2 data-en="Archive options">Archiv-Optionen</h2>
+              <div class="fields">
+                <label><span data-en="Paper size">Papierformat</span><select id="paper"></select></label>
+                <label title="Zusätzliche Codes, aus denen sich unlesbare Codes berechnen lassen" data-en-title="Extra codes from which unreadable codes can be recalculated"><span data-en="Repair codes">Reparaturcodes</span><select id="repair"></select></label>
+                <label><span data-en="Output">Ausgabe</span>                  <select id="output"><option value="pdf">PDF</option><option value="png" data-en="PNG images">PNG-Bilder</option></select>
+                </label>
+                <label><span data-en="Archive language">Sprache des Archivs</span><select id="archive-language"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+                <label class="check"><input id="cover" type="checkbox" checked /><span data-en="Cover sheet with instructions">Deckblatt mit Anleitung</span></label>
+              </div>
+              <p class="hint" data-en="Repair codes replace missing codes: at 15%, about one code in eight may be missing.">Reparaturcodes ersetzen fehlende Codes: Bei 15 % darf etwa jeder achte Code fehlen.</p>
+              <h3 data-en="QR settings">QR-Einstellungen</h3>
+              <div class="fields">
+                <label title="Je höher, desto mehr Daten pro Code, aber desto größer der Code" data-en-title="Higher means more data per code, but larger codes"><span data-en="QR version (modules)">QR-Version (Module)</span><select id="qr-version"></select></label>
+                <label title="Kantenlänge eines schwarzen oder weißen Quadrats" data-en-title="Edge length of one black or white square"><span data-en="Module size">Modulgröße</span><select id="qr-module"></select></label>
+                <label title="Anteil eines Codes, der beschädigt sein darf" data-en-title="Share of a code that may be damaged"><span data-en="Error correction in the code">Fehlerkorrektur im Code</span><select id="qr-ec"></select></label>
+              </div>
+              <p class="hint" id="qr-warning" hidden data-en="In the test, codes with 0.3 mm modules were only fully readable from 600 dpi scans. Try a test page first.">Codes mit 0,3-mm-Modulen waren im Test nur in 600-dpi-Scans vollständig lesbar. Vorher eine Testseite ausprobieren.</p>
+              <div class="capacity" role="status"><svg><use href="#i-file" /></svg><div><strong id="capacity"></strong><span id="capacity-detail"></span></div></div>
+            </section>
+            <section class="card strip" id="totals" hidden>
+              <svg><use href="#i-layers" /></svg><div><strong id="total-files"></strong><span id="total-size"></span></div>
+              <svg><use href="#i-file" /></svg><div><strong id="total-pages"></strong><span id="total-codes"></span></div>
+            </section>
+          </div>
+          <section class="card preview" aria-labelledby="h-preview">
+            <h2 id="h-preview" data-en="Print preview">Druckvorschau</h2>
+            <div class="paper"><canvas id="preview" role="img" hidden></canvas><p id="preview-empty" class="hint" data-en="The preview appears as soon as a file is selected.">Die Vorschau erscheint, sobald eine Datei ausgewählt ist.</p></div>
+            <p id="preview-name" class="hint"></p>
+            <div class="pager" id="pager" hidden>
+              <button type="button" id="prev" aria-label="Vorherige Seite" data-en-label="Previous page"><svg><use href="#i-prev" /></svg></button>
+              <span id="page-number" aria-live="polite"></span>
+              <button type="button" id="next" aria-label="Nächste Seite" data-en-label="Next page"><svg><use href="#i-next" /></svg></button>
+            </div>
+          </section>
+        </div>
+      </form>
+      <footer>
+        <p id="save-info" role="status"></p>
+        <button id="save" type="submit" form="save-form" class="button primary" disabled><svg><use href="#i-file" /></svg><span id="save-label">Archiv als PDF erstellen</span></button>
+      </footer>
+    </main>
+
+    <main class="view" id="view-wiederherstellen" hidden>
+      <header><h1 data-en="Restore archive">Archiv wiederherstellen</h1><p data-en="Read the codes in any order.">Codes in beliebiger Reihenfolge einlesen.</p></header>
+      <div class="content">
+        <div class="columns">
+          <div class="stack">
+            <section class="card">
+              <h2 data-en="Camera">Kamera</h2>
+              <div class="fields">
+                <label><span data-en="Device">Gerät</span><select id="device"></select></label>
+                <button id="toggle" type="button" class="button primary"><svg><use href="#i-camera" /></svg><span id="toggle-label">Kamera starten</span></button>
+                <label class="button outline touch"><span data-en="Take a photo">Foto aufnehmen</span><input id="photo" type="file" accept="image/*" capture="environment" /></label>
+              </div>
+              <p id="status" role="status"></p>
+              <div id="stage" hidden><video id="video" playsinline muted></video><canvas id="overlay"></canvas><strong id="stage-progress" hidden></strong></div>
+              <div class="fields" id="camera-controls" hidden>
+                <label id="zoom-field"><span data-en="Zoom">Zoom</span><input id="zoom" type="range" /></label>
+                <button id="torch" type="button" class="button outline" aria-pressed="false" data-en="Light">Lampe</button>
+              </div>
+              <p id="camera-info" class="hint" hidden></p>
+              <p class="hint" data-en="Lay the page flat in good light. Get close enough for the codes to be recognised, then move slowly across the page.">Seite flach und gut beleuchtet hinlegen. So nah herangehen, dass Codes erkannt werden, dann langsam über die Seite fahren.</p>
+            </section>
+            <section class="card">
+              <div class="dropzone" id="scan-drop">
+                <svg><use href="#i-files" /></svg>
+                <strong class="mouse" data-en="Drop scans, photos or PDFs here">Scans, Fotos oder PDFs hier ablegen</strong><span class="mouse" data-en="or">oder</span><strong class="touch" data-en="Scans, photos or PDFs">Scans, Fotos oder PDFs</strong>
+                <label class="button outline"><span data-en="Choose files">Dateien auswählen</span><input id="files" type="file" accept="image/*,application/pdf,.pdf" multiple /></label>
+              </div>
+            </section>
+          </div>
+          <section class="card" aria-labelledby="h-restore">
+            <div class="title"><h2 id="h-restore" data-en="Archives found">Gefundene Archive</h2><button id="archives-clear" type="button" class="button quiet" data-en="Clear list">Liste leeren</button></div>
+            <div id="archives" role="status"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <main class="view" id="view-einstellungen" hidden>
+      <header><h1 data-en="Settings">Einstellungen</h1><p data-en="Reading and measuring tool.">Einlesen und Messwerkzeug.</p></header>
+      <div class="content">
+        <section class="card">
+          <h2 data-en="Reading">Einlesen</h2>
+          <div class="fields">
+            <label><span data-en="Camera resolution">Kameraauflösung</span>              <select id="resolution">
+                <option value="3840" data-en="up to 3840 × 2160">bis 3840 × 2160</option><option value="1920">1920 × 1080</option><option value="1280">1280 × 720</option>
+              </select>
+            </label>
+            <label class="check"><input id="thorough" type="checkbox" checked /><span data-en="Thorough search">Gründlich suchen</span></label>
+          </div>
+          <p class="hint" data-en="Thorough search is slower, but scans need it.">Gründlich suchen ist langsamer, für Scans aber nötig.</p>
+        </section>
+        <section class="card" aria-labelledby="h-pages">
+          <h2 id="h-pages" data-en="Measuring tool: print test pages">Messwerkzeug: Testseiten drucken</h2>
+          <p class="hint" data-en="Shows how dense codes may be on your printer. Read the printed pages under “Restore archive”; the result then appears here.">Zeigt, wie dicht Codes auf deinem Drucker sein dürfen. Die gedruckten Seiten unter „Archiv wiederherstellen“ einlesen, das Ergebnis steht dann hier.</p>
+          <form id="plan">
+            <fieldset><legend data-en="QR version">QR-Version</legend><div id="versions" class="checks"></div></fieldset>
+            <fieldset><legend data-en="Module size in mm">Modulgröße in mm</legend><div id="modules" class="checks"></div></fieldset>
+            <div class="fields">
+              <label><span data-en="Error correction in the QR code">Fehlerkorrektur im QR-Code</span>                <select id="ec">
+                  <option value="L">L (7 %)</option><option value="M">M (15 %)</option><option value="Q">Q (25 %)</option><option value="H">H (30 %)</option>
+                </select>
+              </label>
+              <label><span data-en="Copies per combination">Exemplare je Kombination</span><input id="copies" type="number" min="1" max="50" required /></label>
+              <button id="make-pdf" type="submit" class="button outline" data-en="Create test pages">Testseiten erzeugen</button>
+            </div>
+          </form>
+          <p id="plan-info" role="status"></p>
+        </section>
+        <section class="card" aria-labelledby="h-results">
+          <div class="title">
+            <h2 id="h-results" data-en="Results">Messergebnis</h2>
+            <button id="csv" type="button" class="button quiet" data-en="Save as CSV">Als CSV speichern</button>
+            <button id="reset" type="button" class="button quiet" data-en="Reset">Zurücksetzen</button>
+          </div>
+          <p id="summary"></p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th data-en="Module">Modul</th><th data-en="Version">Version</th><th data-en="Bytes per code">Bytes pro Code</th><th data-en="kB per page">kB pro Seite</th>
+                  <th data-en="Read">Gelesen</th><th data-en="Hits">Treffer</th><th title="Kleinste Auflösung, bei der der Code noch lesbar war" data-en-title="Lowest resolution at which the code was still readable" data-en="Min. pixels per module">Min. Pixel pro Modul</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
