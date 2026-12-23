@@ -62,8 +62,10 @@ has only been tested in the emulator. The APK is signed with this certificate (S
 E0:E6:4A:D5:FC:5A:E6:CD:62:83:09:BD:0F:88:E8:01:CD:5B:84:EB:9B:83:55:A9:C9:1B:DD:6D:32:6F:F2:59
 ```
 
-**Windows and Linux:** Two desktop versions can be built from this repository (see
-[Desktop versions](#desktop-versions)). They are new and there is no download yet.
+**Windows and Linux:** Two desktop versions are attached to each
+[release](https://github.com/GGGrim/QR-archive/releases), as a zip for Windows and a tar.gz or .deb for
+Linux (see [Desktop versions](#desktop-versions)). They are new: so far they have been tested on Linux only,
+not on a Windows PC and not with a real webcam.
 
 ## Usage
 

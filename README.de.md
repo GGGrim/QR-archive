@@ -63,8 +63,10 @@ sind. Getestet ist die App bisher nur im Emulator. Die APK ist mit diesem Zertif
 E0:E6:4A:D5:FC:5A:E6:CD:62:83:09:BD:0F:88:E8:01:CD:5B:84:EB:9B:83:55:A9:C9:1B:DD:6D:32:6F:F2:59
 ```
 
-**Windows und Linux:** Aus diesem Repository lassen sich zwei Desktop-Versionen bauen (siehe
-[Desktop-Versionen](#desktop-versionen)). Sie sind neu, einen Download gibt es noch nicht.
+**Windows und Linux:** Zwei Desktop-Versionen hängen an jedem
+[Release](https://github.com/GGGrim/QR-archive/releases), als zip für Windows und als tar.gz oder .deb für
+Linux (siehe [Desktop-Versionen](#desktop-versionen)). Sie sind neu: Getestet sind sie bisher nur unter Linux,
+nicht auf einem Windows-PC und nicht mit echter Webcam.
 
 ## Bedienung
 
