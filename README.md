@@ -54,6 +54,14 @@ npm run dev
 Then open <http://localhost:5173>. Only the installation needs internet access, the app itself
 does not. So far it has been tested in Chromium; Firefox and Safari are untested.
 
+**Android:** The APK is attached to each [release](https://github.com/GGGrim/QR-archive/releases).
+It is not in the Play Store, so Android asks to allow installing from this source. So far the app
+has only been tested in the emulator. The APK is signed with this certificate (SHA-256):
+
+```
+E0:E6:4A:D5:FC:5A:E6:CD:62:83:09:BD:0F:88:E8:01:CD:5B:84:EB:9B:83:55:A9:C9:1B:DD:6D:32:6F:F2:59
+```
+
 ## Usage
 
 **Back up**
