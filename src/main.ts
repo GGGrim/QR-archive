@@ -1,5 +1,6 @@
 import wasmUrl from 'zxing-wasm/writer/zxing_writer.wasm?url';
 import { prepareZXingModule } from 'zxing-wasm/writer';
+import { Capacitor } from '@capacitor/core';
 import '@fontsource-variable/inter/wght.css';
 import './style.css';
 import { $, RestorePanel, download, initSave, onDrop, remember, showError, showInfo } from './archive-ui';
@@ -473,7 +474,7 @@ onLanguage(() => {
   $('toggle-label').textContent = toggleLabel();
   void refreshDevices(deviceSelect.value);
 });
-initSave(decoder);
+const addToArchive = initSave(decoder);
 
 // --- Navigation ------------------------------------------------------------
 
@@ -495,3 +496,29 @@ function showView(): void {
 }
 window.addEventListener('hashchange', showView);
 showView();
+
+if (Capacitor.isNativePlatform()) {
+  /**
+   * Called by MainActivity for the back button. Returns false when the app should go into the
+   * background: an open dialog closes first, every other view leads back to the overview.
+   */
+  (window as Window & { qrArchiveBack?: () => boolean }).qrArchiveBack = () => {
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (dialog) dialog.close();
+    else if (VIEWS.includes(location.hash.slice(1)) && location.hash !== '#overview') location.replace('#overview');
+    else return false;
+    return true;
+  };
+  void import('./native-share').then(({ receiveSharedFiles }) =>
+    receiveSharedFiles({
+      create: (files) => {
+        location.hash = '#create';
+        addToArchive(files);
+      },
+      restore: (files) => {
+        location.hash = '#restore';
+        void scanFiles(files);
+      },
+    }),
+  );
+}

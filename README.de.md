@@ -178,9 +178,12 @@ Text die deutsche Übersetzung zu. Fehlende Einträge melden Typprüfung und Tes
 
 ### Android-App
 
-Die Android-App verpackt dieselbe Web-App mit [Capacitor](https://capacitorjs.com). Nativ ist nur
-das Speichern und Teilen von Dateien ([`FileExportPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/FileExportPlugin.java)),
-weil Downloads in der WebView nicht funktionieren. Die einzige Berechtigung, die die App verlangt,
+Die Android-App verpackt dieselbe Web-App mit [Capacitor](https://capacitorjs.com). Nativ ist nur,
+was die WebView nicht kann: Dateien speichern und teilen
+([`FileExportPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/FileExportPlugin.java)),
+aus anderen Apps geteilte Dateien annehmen
+([`IncomingFilesPlugin.java`](android/app/src/main/java/io/github/gggrim/qrarchive/IncomingFilesPlugin.java))
+und die Zurück-Taste. Die einzige Berechtigung, die die App verlangt,
 ist die Kamera; Internetzugriff hat sie nicht. Zum Bauen braucht es das Android-SDK und JDK 21 oder neuer, etwa das von
 Android Studio:
 

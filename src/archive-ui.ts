@@ -244,7 +244,8 @@ const QR_MODULES_UM = [300, 400, 500, 600, 800];
 const EC_PERCENT: Record<EcLevel, number> = { L: 7, M: 15, Q: 25, H: 30 };
 const markDefault = (option: string, isDefault: boolean) => (isDefault ? t('{option} – default', { option }) : option);
 
-export function initSave(decoder: Decoder): void {
+/** Returns the function that adds files, for files shared from other apps. */
+export function initSave(decoder: Decoder): (files: File[]) => void {
   const input = $<HTMLInputElement>('save-files');
   const paper = $<HTMLSelectElement>('paper');
   const output = $<HTMLSelectElement>('output');
@@ -456,6 +457,7 @@ export function initSave(decoder: Decoder): void {
     }
   });
   void prepare();
+  return add;
 }
 
 // --- Restoring ---------------------------------------------------------------

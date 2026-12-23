@@ -1,5 +1,6 @@
 /** Saving and sharing in the Android app, where blob downloads do not work. See FileExportPlugin.java. */
 import { registerPlugin } from '@capacitor/core';
+import { appDialog, dialogButton } from './app-dialog';
 import { t } from './i18n';
 
 interface FileExport {
@@ -34,17 +35,10 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Asks whether to save or share the file. Resolves when the dialog is closed. */
 export async function exportFile(blob: Blob, name: string): Promise<void> {
   await transfer(blob, name);
-  const dialog = Object.assign(document.createElement('dialog'), { className: 'export card' });
-  const title = Object.assign(document.createElement('h2'), { textContent: name });
-  const status = Object.assign(document.createElement('p'), { className: 'hint', textContent: t('Save the file on this device or send it to another app.'), role: 'status' });
-  const button = (text: string, className: string) => Object.assign(document.createElement('button'), { type: 'button', className: `button ${className}`, textContent: text });
-  const save = button(t('Save'), 'primary');
-  const share = button(t('Share'), 'outline');
-  const close = button(t('Close'), '');
-  const actions = Object.assign(document.createElement('div'), { className: 'actions' });
-  actions.append(save, share, close);
-  dialog.append(title, status, actions);
-  document.body.append(dialog);
+  const save = dialogButton(t('Save'), 'primary');
+  const share = dialogButton(t('Share'), 'outline');
+  const close = dialogButton(t('Close'));
+  const { dialog, status, shown } = appDialog(name, t('Save the file on this device or send it to another app.'), [save, share, close]);
 
   async function run(action: () => Promise<boolean>): Promise<void> {
     for (const b of [save, share, close]) b.disabled = true;
@@ -60,10 +54,5 @@ export async function exportFile(blob: Blob, name: string): Promise<void> {
   save.addEventListener('click', () => void run(async () => (await plugin.save()).saved));
   share.addEventListener('click', () => void run(async () => (await plugin.share(), true)));
   close.addEventListener('click', () => dialog.close());
-
-  await new Promise<void>((resolve) => {
-    dialog.addEventListener('close', () => resolve(), { once: true });
-    dialog.showModal();
-  });
-  dialog.remove();
+  await shown();
 }

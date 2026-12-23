@@ -159,6 +159,11 @@ export default {
   'Save': 'Speichern',
   'Share': 'Teilen',
   'Close': 'Schließen',
+  'Cancel': 'Abbrechen',
+  // native-share.ts
+  'Create a new archive from it, or read archive codes from it?': 'Daraus ein neues Archiv erstellen oder Archivcodes daraus lesen?',
+  'Could not be received: {names}': 'Konnte nicht empfangen werden: {names}',
+  'Sharing failed': 'Teilen fehlgeschlagen',
   'Some codes are still missing.': 'Es fehlen noch Codes.',
   'The data does not match the backup ID.': 'Die Daten passen nicht zur Backup-ID.',
   'The SHA-256 checksum of the file does not match.': 'Die SHA-256-Prüfsumme der Datei stimmt nicht.',
