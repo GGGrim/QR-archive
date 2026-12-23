@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { isTauri } from '@tauri-apps/api/core';
 import { t } from './i18n';
 
 export interface CameraInfo {
@@ -30,6 +31,8 @@ export function cameraError(e: unknown): string {
       return Capacitor.isNativePlatform()
         ? t('Camera access was denied. Please allow it for QR-archive in the Android settings under Apps.')
         : t('Camera access was denied. Please allow it for this page in the browser settings.');
+    case 'MissingPluginsError':
+      return t('The camera needs the GStreamer plugins “good” (gst-plugins-good). Please install them with the package manager and restart QR-archive.');
     case 'NotFoundError':
       return t('No camera found. You can use photos or scans instead.');
     case 'NotReadableError':
@@ -56,6 +59,9 @@ export class Camera {
     this.stop();
     const request = this.request;
     if (!navigator.mediaDevices) throw new Error('mediaDevices');
+    if (isTauri() && (await (await import('./desktop')).cameraPluginsMissing())) {
+      throw new DOMException('gst-plugins-good', 'MissingPluginsError');
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
@@ -63,6 +69,10 @@ export class Camera {
         width: { ideal: width },
         height: { ideal: Math.round((width * 9) / 16) },
       },
+    }).catch(async (e: unknown) => {
+      // WebKit reports a missing camera as an unsuitable one.
+      const none = e instanceof Error && e.name === 'OverconstrainedError' && !(await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput');
+      throw none ? new DOMException(e.message, 'NotFoundError') : e;
     });
     // Stopped while the permission prompt was open: the camera must not stay on.
     if (request !== this.request) {

@@ -1,5 +1,6 @@
 /** Interface for backing up and restoring files. */
 import { Capacitor } from '@capacitor/core';
+import { isTauri } from '@tauri-apps/api/core';
 import { Collection, DEFAULT_QR, REPAIR_PERCENT, createArchive, type Archive, type Part, type QrType, type Restored } from './archive';
 import { DEFAULT_MODULE_UM, PAPER, createArchivePdf, pageCapacity, pageCount, type PageOptions, type PaperName } from './archive-pdf';
 import { decimal, language, locale, onLanguage, percentage, plural, t, translate, type Language } from './i18n';
@@ -32,10 +33,11 @@ function show(el: HTMLElement, message: Message, error: boolean): void {
 }
 export const showError = (el: HTMLElement, message: Message) => show(el, message, true);
 export const showInfo = (el: HTMLElement, message: Message) => show(el, message, false);
-/** In the Android app, resolves only once the dialog is closed, with false if the file was neither saved nor shared. */
+/** In the Android and Tauri apps, resolves only once the dialog is closed, with false if the file was not saved or shared. */
 export async function download(data: BlobPart, type: string, name: string): Promise<boolean> {
   const blob = new Blob([data], { type });
   if (Capacitor.isNativePlatform()) return (await import('./native-export')).exportFile(blob, name);
+  if (isTauri()) return (await import('./desktop')).saveFile(blob, name);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

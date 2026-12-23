@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "QR-archive",
+  "version": "../../package.json",
+  "identifier": "io.github.gggrim.qrarchive",
+  "build": {
+    "beforeBuildCommand": "npm run build:tauri",
+    "frontendDist": "web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "QR-archive",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 360,
+        "minHeight": 480,
+        "dragDropEnabled": false
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb"],
+    "category": "Utility",
+    "publisher": "GGGrim",
+    "shortDescription": "Back up files on paper and restore them with a camera",
+    "longDescription": "QR-archive turns files into printable pages of QR codes and restores them from a camera, photos, scans or PDFs. It works completely offline.",
+    "linux": {
+      "deb": {
+        "depends": ["gstreamer1.0-plugins-good"]
+      }
+    },
+    "licenseFile": "../../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+  }
+}

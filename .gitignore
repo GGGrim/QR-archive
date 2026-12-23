@@ -18,3 +18,11 @@ android/app/release/
 *.aab
 *.jks
 *.keystore
+
+# Desktop
+desktop/build/
+desktop/launcher/web/
+desktop/launcher/*.syso
+desktop/tauri/web/
+desktop/tauri/target/
+desktop/tauri/gen/

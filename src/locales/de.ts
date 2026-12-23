@@ -184,6 +184,8 @@ export default {
   'The camera only works via localhost or HTTPS.': 'Die Kamera geht nur über localhost oder HTTPS.',
   'Camera access was denied. Please allow it for this page in the browser settings.': 'Kamerazugriff wurde verweigert. Bitte in den Browser-Einstellungen für diese Seite erlauben.',
   'Camera access was denied. Please allow it for QR-archive in the Android settings under Apps.': 'Der Kamerazugriff wurde verweigert. Bitte in den Android-Einstellungen unter Apps für QR-archive erlauben.',
+  'The camera needs the GStreamer plugins “good” (gst-plugins-good). Please install them with the package manager and restart QR-archive.':
+    'Die Kamera braucht die GStreamer-Plugins „good“ (gst-plugins-good). Bitte mit der Paketverwaltung installieren und QR-archive neu starten.',
   'No camera found. You can use photos or scans instead.': 'Keine Kamera gefunden. Du kannst stattdessen Fotos oder Scans auswerten.',
   'The camera cannot be opened. Another program is probably using it.': 'Die Kamera lässt sich nicht öffnen. Vermutlich benutzt sie gerade ein anderes Programm.',
   'This camera is not available. Please choose another device.': 'Diese Kamera ist nicht verfügbar. Bitte ein anderes Gerät wählen.',

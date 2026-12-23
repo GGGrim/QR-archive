@@ -62,6 +62,9 @@ has only been tested in the emulator. The APK is signed with this certificate (S
 E0:E6:4A:D5:FC:5A:E6:CD:62:83:09:BD:0F:88:E8:01:CD:5B:84:EB:9B:83:55:A9:C9:1B:DD:6D:32:6F:F2:59
 ```
 
+**Windows and Linux:** Two desktop versions can be built from this repository (see
+[Desktop versions](#desktop-versions)). They are new and there is no download yet.
+
 ## Usage
 
 **Back up**
@@ -167,6 +170,7 @@ restrictions apply only to the code of QR-archive, not to the format.
 | `npm run preview` | Production build on port 4173 |
 | `npm run phone` | Build and serve over HTTPS on the local network |
 | `npm run android` | Build and copy into the Android project (`android/`) |
+| `npm run desktop` | Build both desktop versions into `desktop/build/` |
 
 Built with TypeScript and Vite, without a UI framework. QR codes are read and written by
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm); PDFs are created with
@@ -201,11 +205,30 @@ cd android
 JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug   # app/build/outputs/apk/debug/
 ```
 
+### Desktop versions
+
+Both wrap the same web app and need no installation. `npm run desktop` builds them for Windows and Linux
+(x64); `sh tools/build-desktop.sh launcher` or `tauri` builds only one of them.
+
+| | Launcher | Tauri |
+|---|---|---|
+| How it works | Serves the app on `127.0.0.1` only and opens it in a browser window of its own | Own window with the web view of the system |
+| Needs | A browser. Edge, Chrome, Chromium, Brave and Vivaldi get a window without address bar, others a normal tab | Windows: WebView2 (part of Windows 11). Linux: WebKitGTK 4.1, and `gst-plugins-good` for the camera |
+| Saving | Download folder of the browser | Save dialog of the system |
+| Building | [Go](https://go.dev) | [Rust and the Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) |
+| Source | [`desktop/launcher/`](desktop/launcher) | [`desktop/tauri/`](desktop/tauri) |
+
+The launcher keeps its browser profile, with settings and camera permission, in
+`~/.local/share/qr-archive` or `%LocalAppData%\QR-archive`. It ends about ten seconds after its last window
+is closed. The Windows versions build on Linux with MinGW, the Tauri one also needs
+`rustup target add x86_64-pc-windows-gnu`. They are not signed, so Windows may warn before the first start.
+
 ### Next steps
 
 - [ ] Print a real archive and read it back by scan, webcam and phone
 - [ ] Make it installable as a PWA
 - [ ] Android app (in progress: runs in the emulator, not yet tested on a phone)
+- [ ] Desktop versions (in progress: tested on Linux, not yet on a Windows PC or with a real webcam)
 - [ ] Read backups made with qr-backup
 - [ ] Optional password protection
 

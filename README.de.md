@@ -63,6 +63,9 @@ sind. Getestet ist die App bisher nur im Emulator. Die APK ist mit diesem Zertif
 E0:E6:4A:D5:FC:5A:E6:CD:62:83:09:BD:0F:88:E8:01:CD:5B:84:EB:9B:83:55:A9:C9:1B:DD:6D:32:6F:F2:59
 ```
 
+**Windows und Linux:** Aus diesem Repository lassen sich zwei Desktop-Versionen bauen (siehe
+[Desktop-Versionen](#desktop-versionen)). Sie sind neu, einen Download gibt es noch nicht.
+
 ## Bedienung
 
 **Sichern**
@@ -167,6 +170,7 @@ der Lizenz gelten nur für den Code von QR-archive, nicht für das Format.
 | `npm run preview` | fertige App auf Port 4173 |
 | `npm run phone` | bauen und per HTTPS im WLAN bereitstellen |
 | `npm run android` | bauen und ins Android-Projekt (`android/`) kopieren |
+| `npm run desktop` | beide Desktop-Versionen nach `desktop/build/` bauen |
 
 Gebaut mit TypeScript und Vite, ohne UI-Framework. QR-Codes liest und schreibt
 [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), PDFs erzeugt
@@ -201,11 +205,31 @@ cd android
 JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug   # app/build/outputs/apk/debug/
 ```
 
+### Desktop-Versionen
+
+Beide verpacken dieselbe Web-App und brauchen keine Installation. `npm run desktop` baut sie für Windows
+und Linux (x64), `sh tools/build-desktop.sh launcher` oder `tauri` nur eine davon.
+
+| | Startprogramm | Tauri |
+|---|---|---|
+| Funktionsweise | Stellt die App nur auf `127.0.0.1` bereit und öffnet sie in einem eigenen Browserfenster | Eigenes Fenster mit der Web-Ansicht des Systems |
+| Braucht | Einen Browser. Edge, Chrome, Chromium, Brave und Vivaldi zeigen ein Fenster ohne Adressleiste, andere einen normalen Tab | Windows: WebView2 (Teil von Windows 11). Linux: WebKitGTK 4.1, für die Kamera `gst-plugins-good` |
+| Speichern | Download-Ordner des Browsers | Speicherdialog des Systems |
+| Bauen | [Go](https://go.dev) | [Rust und die Voraussetzungen von Tauri](https://v2.tauri.app/start/prerequisites/) |
+| Quellcode | [`desktop/launcher/`](desktop/launcher) | [`desktop/tauri/`](desktop/tauri) |
+
+Das Startprogramm legt sein Browserprofil mit Einstellungen und Kamerafreigabe in
+`~/.local/share/qr-archive` oder `%LocalAppData%\QR-archive` ab. Es beendet sich etwa zehn Sekunden, nachdem
+das letzte Fenster geschlossen ist. Die Windows-Versionen lassen sich unter Linux mit MinGW bauen, für Tauri
+braucht es zusätzlich `rustup target add x86_64-pc-windows-gnu`. Sie sind nicht signiert, deshalb kann
+Windows vor dem ersten Start warnen.
+
 ### Nächste Schritte
 
 - [ ] Echtes Archiv drucken und per Scan, Webcam und Handy zurücklesen
 - [ ] Als PWA installierbar machen
 - [ ] Android-App (in Arbeit: läuft im Emulator, auf einem Handy noch nicht getestet)
+- [ ] Desktop-Versionen (in Arbeit: unter Linux getestet, noch nicht auf einem Windows-PC oder mit echter Webcam)
 - [ ] Backups von qr-backup lesen
 - [ ] Optionaler Passwortschutz
 
