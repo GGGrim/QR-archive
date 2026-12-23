@@ -123,6 +123,7 @@ export default {
   'Self-test: {lost} of {total} codes were not readable. Nothing was saved.': 'Selbstprüfung: {lost} von {total} Codes waren nicht lesbar. Es wurde nichts gespeichert.',
   'Self-test: the file came back changed. Nothing was saved.': 'Selbstprüfung: Die Datei kam verändert zurück. Es wurde nichts gespeichert.',
   'Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.': 'Export fertig, alle Codes zur Probe zurückgelesen. Beim Drucken „Tatsächliche Größe“ oder 100 % wählen.',
+  'Not saved or shared: {files}.': 'Nicht gespeichert oder geteilt: {files}.',
   'Export failed': 'Export fehlgeschlagen',
 
   // Printed archive pages

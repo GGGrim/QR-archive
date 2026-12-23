@@ -32,8 +32,8 @@ function show(el: HTMLElement, message: Message, error: boolean): void {
 }
 export const showError = (el: HTMLElement, message: Message) => show(el, message, true);
 export const showInfo = (el: HTMLElement, message: Message) => show(el, message, false);
-/** In the Android app, resolves only once the file has been saved or shared, or the dialog was closed. */
-export async function download(data: BlobPart, type: string, name: string): Promise<void> {
+/** In the Android app, resolves only once the dialog is closed, with false if the file was neither saved nor shared. */
+export async function download(data: BlobPart, type: string, name: string): Promise<boolean> {
   const blob = new Blob([data], { type });
   if (Capacitor.isNativePlatform()) return (await import('./native-export')).exportFile(blob, name);
   const a = document.createElement('a');
@@ -41,6 +41,7 @@ export async function download(data: BlobPart, type: string, name: string): Prom
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  return true;
 }
 
 // --- Backing up ------------------------------------------------------------
@@ -428,6 +429,7 @@ export function initSave(decoder: Decoder): (files: File[]) => void {
     const o = options();
     const png = output.value === 'png';
     setBusy(true);
+    const skipped: string[] = [];
     try {
       const fonts = await loadPrintFonts();
       for (const a of archives) {
@@ -439,17 +441,21 @@ export function initSave(decoder: Decoder): (files: File[]) => void {
             await test.read(bitmap);
           }
           await test.finish();
-          await download(pdf, 'application/pdf', `${a.name}.qr.pdf`);
+          if (!(await download(pdf, 'application/pdf', `${a.name}.qr.pdf`))) skipped.push(a.name);
           continue;
         }
         const images = await pdfToPngs(pdf, o.language, test, (number, count) =>
           showInfo(info, () => t('{name}: Image {number} of {count} …', { name: a.name, number, count })),
         );
         await test.finish();
-        if (images.length === 1) await download(images[0]!.data, 'image/png', `${a.name}.qr.png`);
-        else await download(zip(images, o.date), 'application/zip', `${a.name}.qr.zip`);
+        const exported =
+          images.length === 1
+            ? await download(images[0]!.data, 'image/png', `${a.name}.qr.png`)
+            : await download(zip(images, o.date), 'application/zip', `${a.name}.qr.zip`);
+        if (!exported) skipped.push(a.name);
       }
-      showInfo(info, () => t('Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.'));
+      if (skipped.length) showInfo(info, () => t('Not saved or shared: {files}.', { files: skipped.join(', ') }));
+      else showInfo(info, () => t('Export finished, all codes were read back as a check. Choose “Actual size” or 100% when printing.'));
     } catch (err) {
       showError(info, () => `${t('Export failed')}: ${errorText(err)}`);
     } finally {
